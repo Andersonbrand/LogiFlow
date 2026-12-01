@@ -2,12 +2,11 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import Icon from 'components/AppIcon';
-import { useAuth as useAuthUtils } from 'utils/AuthContext';
-import { useAuth as useAuthContext } from 'context/AuthContext';
+import { useAuth } from 'context/AuthContext';
 import {
-    LICENSE_NOTICE,
     dismissLicenseNotice,
     useLicenseNoticeDismissed,
+    useLicenseNoticeConfig,
 } from 'utils/licenseNotice';
 
 const DASHBOARD_PATHS = ['/', '/main-dashboard'];
@@ -17,7 +16,9 @@ const ROLES_SEM_FAIXA = ['motorista', 'carreteiro', 'mecanico'];
 // ─── Aviso central (somente no dashboard, a cada login) ──────────────────────
 export function LicenseNoticeModal() {
     const dismissed = useLicenseNoticeDismissed();
-    const open = LICENSE_NOTICE.enabled && !dismissed;
+    const cfg = useLicenseNoticeConfig();
+    const enabled = cfg.enabled;
+    const open = enabled && !dismissed;
 
     useEffect(() => {
         if (!open) return undefined;
@@ -55,10 +56,10 @@ export function LicenseNoticeModal() {
                         <Icon name="AlertTriangle" size={26} color="#DC2626" />
                     </div>
                     <h3 id="license-notice-title" className="font-heading font-bold text-lg mb-2" style={{ color: '#B91C1C' }}>
-                        {LICENSE_NOTICE.title}
+                        {cfg.title}
                     </h3>
                     <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                        {LICENSE_NOTICE.message}
+                        {cfg.message}
                     </p>
                 </div>
             </div>
@@ -69,15 +70,16 @@ export function LicenseNoticeModal() {
 // ─── Faixa fixa abaixo do header (todas as páginas) ──────────────────────────
 export function LicenseNoticeBanner() {
     const dismissed = useLicenseNoticeDismissed();
+    const cfg = useLicenseNoticeConfig();
+    const enabled = cfg.enabled;
     const { pathname } = useLocation();
-    // O projeto tem duas cópias do AuthContext; só uma está montada (a outra devolve {}).
-    const profile = useAuthUtils()?.profile ?? useAuthContext()?.profile;
+    const profile = useAuth()?.profile;
     const ref = useRef(null);
 
     // No dashboard o aviso central aparece primeiro; a faixa entra após o X.
     const onDashboard = DASHBOARD_PATHS.includes(pathname);
     const perfilPermitido = !!profile?.role && !ROLES_SEM_FAIXA.includes(profile.role);
-    const visible = LICENSE_NOTICE.enabled && perfilPermitido && (dismissed || !onDashboard);
+    const visible = enabled && perfilPermitido && (dismissed || !onDashboard);
 
     // Publica a altura da faixa em --license-banner-h para o conteúdo descer junto.
     useLayoutEffect(() => {
@@ -117,7 +119,7 @@ export function LicenseNoticeBanner() {
             >
                 <Icon name="AlertTriangle" size={16} color="#DC2626" className="flex-shrink-0" />
                 <span className="text-xs sm:text-sm font-bold" style={{ color: '#B91C1C' }}>
-                    {LICENSE_NOTICE.bannerText}
+                    {cfg.bannerText}
                 </span>
             </div>
         </div>

@@ -1,4 +1,4 @@
-import React, {    } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import * as XLSX from 'xlsx';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Bar } from 'recharts';
@@ -13,6 +13,8 @@ import { } from 'hooks/useRecarregarAoVoltar';
 import {    } from 'utils/despesasParcelasUtils';
 import { exportRelatorioConsolidado, exportRelatorioBonificacoes, exportRomaneiosToExcel } from 'utils/excel';
 import { NavigationBar, BreadcrumbTrail, AppIcon as Icon, Button, Toast } from 'components';
+import DreDemonstrativo from 'components/DreDemonstrativo';
+import { extrasDreCaminhoes, montarDreCaminhoes } from 'utils/dreCaminhoes';
 import { EMPRESAS } from 'pages/romaneios/components/RomaneioFormModal';
 
 import TabOperacional from './components/TabOperacional';
@@ -42,9 +44,21 @@ function SectionTitle({ title, subtitle }) {
 
 export default function Relatorios() {
     const { toast, showToast } = useToast();
-    const { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro } = useRelatoriosDados({ showToast });     const { periodoIni, periodoFim, diasPeriodo, periodoLabel, romFiltrados, romFinalizados, custoCombustivelRealPorMes, somaCustoCombustivelReal } = useRelatoriosPeriodo({ abastecimentosCaminhao, mesRef, periodo, romaneios, setDreMesFim, setDreMesInicio });
+    const { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro } = useRelatoriosDados({ showToast });     const { periodoIni, periodoFim, diasPeriodo, periodoLabel, romFiltrados, romFinalizados, custoCombustivelRealPorMes, somaCustoCombustivelReal } = useRelatoriosPeriodo({ abastecimentosCaminhao, mesRef, periodo, romaneios, setDreMesFim, setDreMesInicio });
 
-    const { dreInicioISO, dreFimISO, romFinalizadosDre } = useRelatoriosPeriodoDre({ dreMesFim, dreMesInicio, romaneios });
+    // DRE de Caminhões só é calculada/exibida depois do botão "Gerar DRE" (período congelado no clique)
+    const [dreGerada, setDreGerada] = useState(null); // { ini, fim }
+    const dIni = dreGerada?.ini ?? dreMesInicio;
+    const dFim = dreGerada?.fim ?? dreMesFim;
+    const gerarDre = async () => {
+        if (!dreMesInicio || !dreMesFim) { showToast('Selecione o período da DRE', 'error'); return; }
+        if (dreMesInicio > dreMesFim) { showToast('O mês inicial não pode ser maior que o final', 'error'); return; }
+        try { await carregarDadosDre(); setDreGerada({ ini: dreMesInicio, fim: dreMesFim }); }
+        catch (e) { showToast('Erro ao gerar a DRE: ' + e.message, 'error'); }
+    };
+    const dreDesatualizada = !!dreGerada && (dreGerada.ini !== dreMesInicio || dreGerada.fim !== dreMesFim);
+
+    const { dreInicioISO, dreFimISO, romFinalizadosDre } = useRelatoriosPeriodoDre({ dreMesFim: dFim, dreMesInicio: dIni, romaneios });
 
     const { totalViagens, finalizados, pesoTotal, mediaDia, porDia, porStatus, topDestinos } = useRelatoriosOperacional({ diasPeriodo, periodo, romFiltrados, romFinalizados });
 
@@ -53,6 +67,12 @@ export default function Relatorios() {
     const { despesasFiltradas, totalDespesasCaminhoes, despesasPorCategoria, despesasPorMes } = useRelatoriosDespesas({ despesasCaminhoes, periodoFim, periodoIni });
 
     const { dreMensal, dreTotais } = useRelatoriosDre({ abastecimentosCaminhao, dadosMargemCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreFimISO, dreInicioISO, romFinalizados, romFinalizadosDre });
+
+    const dreModelo = useMemo(() => {
+        const extras = extrasDreCaminhoes({ romFinalizadosDre, abastecimentosCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO });
+        const periodo = dIni === dFim ? dIni : `${dIni} a ${dFim}`;
+        return montarDreCaminhoes({ dreMensal, dreTotais, extras, periodo });
+    }, [romFinalizadosDre, abastecimentosCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO, dreMensal, dreTotais, dIni, dFim]);
 
     const { frota, disponiveis, emTransito, manutencao, utilizacaoMedia, frotaStatus, utilizacaoVeiculos } = useRelatoriosFrota({ romFiltrados, vehicles });
 
@@ -277,35 +297,22 @@ export default function Relatorios() {
                                 className="text-xs font-medium text-blue-600 hover:underline">
                                 Mês atual
                             </button>
-                            {dreMensal.length === 0 && (
+                            <button onClick={gerarDre} disabled={dreCarregando}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white disabled:opacity-60" style={{ backgroundColor: '#1E3A5F' }}>
+                                <Icon name={dreCarregando ? 'Loader' : 'BarChart3'} size={13} color="#fff" /> {dreCarregando ? 'Calculando...' : 'Gerar DRE'}
+                            </button>
+                            {dreDesatualizada && <span className="text-xs text-amber-600">Período alterado — clique em "Gerar DRE" para atualizar.</span>}
+                            {dreGerada && !dreDesatualizada && dreMensal.length === 0 && (
                                 <span className="ml-auto text-xs text-slate-400">Nenhum dado no período selecionado.</span>
                             )}
                         </div>
                     )}
 
                     {/* ── DRE MENSAL CAMINHÕES (dentro de Financeiro) ── */}
-                    {tab === 'financeiro' && dreMensal.length > 0 && (
+                    {tab === 'financeiro' && dreGerada && dreMensal.length > 0 && (
                         <div className="flex flex-col gap-4 mt-2">
-                            {/* Header */}
-                            <div className="flex items-center gap-2 pb-1 border-b border-slate-200">
-                                <Icon name="FileText" size={16} color="#1E3A5F" />
-                                <p className="text-sm font-semibold text-slate-700">DRE — Resultado Mensal de Transporte (Caminhões)</p>
-                            </div>
-
-                            {/* KPIs consolidados do período */}
-                            <div className="grid grid-cols-2 tab:grid-cols-5 gap-4">
-                                <KpiCard label="Receita Total" value={fmtBRL(dreTotais.receita)} icon="TrendingUp" color="#059669" sub={`${dreTotais.viagens} viagens finalizadas`} />
-                                <KpiCard label="Custo Operacional" value={fmtBRL(dreTotais.totalDespesas - dreTotais.despesasCaminhoes - dreTotais.custoRodagem)} icon="Fuel" color="#D97706" sub="Combustível + Pedágio + Motoristas" />
-                                <KpiCard label="Custo de Rodagem" value={fmtBRL(dreTotais.custoRodagem)} icon="Gauge" color="#E11D48" sub={dreTotais.custoRodagemSemMatch > 0 ? `${dreTotais.custoRodagemSemMatch} viagens sem destino cadastrado` : 'Estimado por destino'} />
-                                <KpiCard label="Despesas Caminhões" value={fmtBRL(dreTotais.despesasCaminhoes)} icon="Wrench" color="#7C3AED" sub="Manutenção e demais despesas" />
-                                <KpiCard
-                                    label="Resultado Líquido"
-                                    value={fmtBRL(dreTotais.resultadoLiquido)}
-                                    icon={dreTotais.resultadoLiquido >= 0 ? "TrendingUp" : "TrendingDown"}
-                                    color={dreTotais.resultadoLiquido >= 0 ? "#059669" : "#DC2626"}
-                                    sub={`Margem: ${dreTotais.margemPct.toFixed(1)}%`}
-                                />
-                            </div>
+                            {/* DRE — mesmo layout da DRE de Carretas, com exportar/imprimir */}
+                            <DreDemonstrativo dre={dreModelo} nomeArquivo={`dre_caminhoes_${dIni}_${dFim}`} />
 
                             {/* Gráfico Resultado Mensal */}
                             <ChartCard title="Resultado Líquido por Mês" height={220}>
@@ -389,110 +396,6 @@ export default function Relatorios() {
                                 </div>
                             </div>
 
-                            {/* DRE Narrativa consolidada (estilo carretas) */}
-                            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                                <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2" style={{ backgroundColor: '#F8FAFC' }}>
-                                    <Icon name="FileText" size={16} color="#64748B" />
-                                    <p className="text-sm font-semibold text-slate-700">Demonstrativo de Resultado (DRE) — Consolidado do Período</p>
-                                </div>
-                                <div className="p-5 space-y-1">
-                                    {/* Receitas */}
-                                    <div className="flex justify-between py-2 border-b border-slate-100">
-                                        <span className="text-xs font-semibold uppercase tracking-wide text-green-700">Receitas</span>
-                                    </div>
-                                    <div className="flex justify-between py-1.5 pl-3">
-                                        <span className="text-sm text-slate-800">Receita de Fretes (Caminhões)</span>
-                                        <span className="font-semibold text-green-700">{fmtBRL(dreTotais.receita)}</span>
-                                    </div>
-                                    <div className="flex justify-between py-1 pl-6">
-                                        <span className="text-xs text-slate-400">↳ {dreTotais.viagens} viagens finalizadas</span>
-                                        <span className="text-xs text-slate-400">{dreTotais.viagens > 0 ? fmtBRL(dreTotais.receita / dreTotais.viagens) + '/viagem' : '—'}</span>
-                                    </div>
-
-                                    {/* Custos operacionais */}
-                                    <div className="flex justify-between py-2 border-b border-slate-100 mt-2">
-                                        <span className="text-xs font-semibold uppercase tracking-wide text-amber-700">Custos Operacionais</span>
-                                    </div>
-                                    <div className="flex justify-between py-1.5 pl-3">
-                                        <span className="text-sm text-slate-800">Combustível</span>
-                                        <span className="font-semibold text-amber-700">({fmtBRL(dreTotais.custoCombustivel)})</span>
-                                    </div>
-                                    {dreTotais.custoPedagio > 0 && (
-                                        <div className="flex justify-between py-1.5 pl-3">
-                                            <span className="text-sm text-slate-800">Pedágio</span>
-                                            <span className="font-semibold text-amber-700">({fmtBRL(dreTotais.custoPedagio)})</span>
-                                        </div>
-                                    )}
-                                    {dreTotais.custoMotorista > 0 && (
-                                        <div className="flex justify-between py-1.5 pl-3">
-                                            <span className="text-sm text-slate-800">Diárias / Motoristas</span>
-                                            <span className="font-semibold text-amber-700">({fmtBRL(dreTotais.custoMotorista)})</span>
-                                        </div>
-                                    )}
-
-                                    {/* Margem bruta */}
-                                    <div className="flex justify-between py-2.5 px-3 rounded-lg mt-2" style={{ backgroundColor: '#F0FDF4' }}>
-                                        <span className="text-sm font-semibold text-green-800">Margem Bruta (−Custos Operacionais)</span>
-                                        <span className="font-bold text-green-700">{fmtBRL(dreTotais.margemBruta)}</span>
-                                    </div>
-
-                                    {/* Despesas caminhões */}
-                                    <div className="flex justify-between py-2 border-b border-slate-100 mt-2">
-                                        <span className="text-xs font-semibold uppercase tracking-wide text-purple-700">Despesas Caminhões (Manutenção e Outros)</span>
-                                    </div>
-                                    <div className="flex justify-between py-1.5 pl-3">
-                                        <span className="text-sm text-slate-800">Despesas diversas</span>
-                                        <span className="font-semibold text-purple-700">({fmtBRL(dreTotais.despesasCaminhoes)})</span>
-                                    </div>
-                                    {despesasPorCategoria.slice(0, 5).map(c => (
-                                        <div key={c.name} className="flex justify-between py-0.5 pl-6">
-                                            <span className="text-xs text-slate-400">↳ {c.name}</span>
-                                            <span className="text-xs text-slate-400">{fmtBRL(c.value)}</span>
-                                        </div>
-                                    ))}
-
-                                    {/* Custo de rodagem estimado */}
-                                    {dreTotais.custoRodagem > 0 && (
-                                        <>
-                                            <div className="flex justify-between py-2 border-b border-slate-100 mt-2">
-                                                <span className="text-xs font-semibold uppercase tracking-wide text-rose-700">Custo de Rodagem (estimado por destino)</span>
-                                            </div>
-                                            <div className="flex justify-between py-1.5 pl-3">
-                                                <span className="text-sm text-slate-800 flex items-center gap-1.5">
-                                                    Custo de Rodagem
-                                                    <span title="Custo estimado (pneus/óleo/manutenção/depreciação etc., rateados por KM e por dia) casado com o destino de cada romaneio finalizado. Configurável em Custos de Rodagem.">
-                                                        <Icon name="Info" size={12} color="#94A3B8" />
-                                                    </span>
-                                                </span>
-                                                <span className="font-semibold text-rose-700">({fmtBRL(dreTotais.custoRodagem)})</span>
-                                            </div>
-                                            {dreTotais.custoRodagemSemMatch > 0 && (
-                                                <div className="flex justify-between py-1 pl-6">
-                                                    <span className="text-xs text-amber-600">↳ {dreTotais.custoRodagemSemMatch} de {dreTotais.custoRodagemSemMatch + dreTotais.custoRodagemComMatch} viagens sem destino cadastrado (não abatidas)</span>
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-
-                                    {/* Resultado Líquido */}
-                                    <div className="flex justify-between py-3 px-3 rounded-lg mt-2" style={{
-                                        backgroundColor: dreTotais.resultadoLiquido >= 0 ? '#EFF6FF' : '#FEF2F2',
-                                        border: `1px solid ${dreTotais.resultadoLiquido >= 0 ? '#BFDBFE' : '#FECACA'}`,
-                                    }}>
-                                        <div>
-                                            <p className="text-sm font-bold" style={{ color: dreTotais.resultadoLiquido >= 0 ? '#1D4ED8' : '#DC2626' }}>
-                                                Resultado Líquido do Transporte
-                                            </p>
-                                            <p className="text-xs mt-0.5" style={{ color: dreTotais.resultadoLiquido >= 0 ? '#3B82F6' : '#EF4444' }}>
-                                                Margem líquida: {dreTotais.margemPct.toFixed(1)}%
-                                            </p>
-                                        </div>
-                                        <span className="font-bold text-lg" style={{ color: dreTotais.resultadoLiquido >= 0 ? '#1D4ED8' : '#DC2626' }}>
-                                            {fmtBRL(dreTotais.resultadoLiquido)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     )}
 

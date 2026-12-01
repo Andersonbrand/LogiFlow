@@ -4,13 +4,15 @@ import * as XLSX from 'xlsx';
 
 import { useToast } from 'hooks/useToast';
 import { useConfirm, AppIcon as Icon, Toast } from 'components';
-import { fetchRomaneios, fetchCarretasVeiculos, fetchCarreteirosPropriosOnly, fetchEmpresas, fetchRomaneiosFerragem, fetchFretesCidades, updateRomaneio, deleteRomaneio } from 'services/carretas';
+import { fetchRomaneios, fetchCarretasVeiculos, fetchCarreteirosPropriosOnly, fetchMotoristasCaminhao, fetchEmpresas, fetchRomaneiosFerragem, fetchFretesCidades, updateRomaneio, deleteRomaneio } from 'services/carretas';
 import { fetchMaterials } from 'services/materialService';
+import { fetchCaminhoesPlacas } from 'services/vehicleService';
+import { placaDoRomaneio } from 'utils/romaneioCaminhaoCarretas';
 import { fetchAllUsers } from 'services/userService';
 import { subscribeTabela } from 'services/supabaseClient';
 import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
 
-import { FMT_DATE } from './utils/helpers';
+import { FMT_DATE, empresasDoRomaneio, freteDaEmpresa } from './utils/helpers';
 import TabFerragens from './components/TabFerragens';
 import TabCimento from './components/TabCimento';
 
@@ -24,6 +26,8 @@ export default function TabRomaneios({ isAdmin }) {
     const [romaneiosFerragem, setRomaneiosFerragem] = useState([]);
     const [motoristas, setMotoristas]   = useState([]);
     const [veiculos, setVeiculos]       = useState([]);
+    const [caminhoes, setCaminhoes]     = useState([]);          // placas de caminhões (tabela vehicles)
+    const [motoristasCam, setMotoristasCam] = useState([]);      // motoristas de caminhão
     const [empresas, setEmpresas]       = useState([]);
     const [materiais, setMateriais]     = useState([]);
     const [fretesFretas, setFretesFretas] = useState([]);
@@ -44,20 +48,22 @@ export default function TabRomaneios({ isAdmin }) {
     const [periodoCustom, setPeriodoCustom] = useState({ inicio: '', fim: '' }); // tem prioridade sobre dia/mês
     const [usarPeriodo, setUsarPeriodo] = useState(false);
     const [pesquisa, setPesquisa] = useState('');
+    const [filtroEmpresa, setFiltroEmpresa] = useState(''); // opcional — consulta rápida de frete por empresa
 
     const romaneiosFiltrados = useMemo(() => {
-        if (!pesquisa.trim()) return romaneios;
+        const base = filtroEmpresa ? romaneios.filter(r => empresasDoRomaneio(r).includes(filtroEmpresa)) : romaneios;
+        if (!pesquisa.trim()) return base;
         const q = pesquisa.toLowerCase();
-        return romaneios.filter(r =>
+        return base.filter(r =>
             (r.numero || '').toLowerCase().includes(q) ||
             (r.motorista?.name || '').toLowerCase().includes(q) ||
-            (r.veiculo?.placa || '').toLowerCase().includes(q) ||
+            (placaDoRomaneio(r) || '').toLowerCase().includes(q) ||
             (r.destino || '').toLowerCase().includes(q) ||
             (r.empresa || '').toLowerCase().includes(q) ||
             (r.numero_nf || '').toLowerCase().includes(q) ||
             (r.numero_pedido || '').toLowerCase().includes(q)
         );
-    }, [romaneios, pesquisa]);
+    }, [romaneios, pesquisa, filtroEmpresa]);
 
     const romaneiosFerragemFiltrados = useMemo(() => {
         if (!pesquisa.trim()) return romaneiosFerragem;
@@ -97,7 +103,7 @@ export default function TabRomaneios({ isAdmin }) {
             if (f.dataInicio) fFerragem.dataInicio = f.dataInicio;
             if (f.dataFim)    fFerragem.dataFim    = f.dataFim;
 
-            const [r, v, m, e, matResult, rf, fr, admins] = await Promise.all([
+            const [r, v, m, e, matResult, rf, fr, admins, cam, mcam] = await Promise.all([
                 fetchRomaneios(f),
                 fetchCarretasVeiculos(),
                 fetchCarreteirosPropriosOnly(),
@@ -106,7 +112,10 @@ export default function TabRomaneios({ isAdmin }) {
                 fetchRomaneiosFerragem(fFerragem),
                 fetchFretesCidades('frota'),
                 fetchAllUsers().catch(err => { console.warn('[TabRomaneios] fetchAllUsers falhou:', err); return []; }),
+                fetchCaminhoesPlacas().catch(() => []),
+                fetchMotoristasCaminhao().catch(() => []),
             ]);
+            setCaminhoes((cam || []).filter(x => x.placa)); setMotoristasCam(mcam || []);
             // Enriquece materiais com dados do join dos romaneios (garante peso mesmo se catalog parcial)
             const matMap = {};
             (matResult || []).forEach(mat => { matMap[mat.id] = mat; });
@@ -177,7 +186,7 @@ export default function TabRomaneios({ isAdmin }) {
             const peds = r.pedidos || [];
             if (peds.length === 0) {
                 linhas.push({
-                    'Romaneio': r.numero, 'Status': r.status, 'Motorista': r.motorista?.name || '', 'Placa': r.veiculo?.placa || '',
+                    'Romaneio': r.numero, 'Status': r.status, 'Motorista': r.motorista?.name || '', 'Placa': placaDoRomaneio(r) || '', 'Frota': r.veiculo_caminhao_id ? 'Caminhão' : 'Carreta',
                     'Empresa': r.empresa || '', 'Data Saída': FMT_DATE(r.data_saida), 'Nº Pedido': r.numero_pedido || '',
                     'Cidade Destino': r.destino || '', 'NF': r.numero_nf || '',
                     'Valor Pedido (R$)': Number(r.valor_carga || 0), 'Frete (R$)': Number(r.valor_frete || 0),
@@ -186,10 +195,10 @@ export default function TabRomaneios({ isAdmin }) {
                 peds.forEach(p => {
                     const pct = Number(p.percentual_frete || 0.05);
                     linhas.push({
-                        'Romaneio': r.numero, 'Status': r.status, 'Motorista': r.motorista?.name || '', 'Placa': r.veiculo?.placa || '',
+                        'Romaneio': r.numero, 'Status': r.status, 'Motorista': r.motorista?.name || '', 'Placa': placaDoRomaneio(r) || '', 'Frota': r.veiculo_caminhao_id ? 'Caminhão' : 'Carreta',
                         'Empresa': p.empresa || r.empresa || '', 'Data Saída': FMT_DATE(r.data_saida), 'Nº Pedido': p.numero_pedido || '',
                         'Cidade Destino': p.cidade_destino || r.destino || '', 'NF': r.numero_nf || '',
-                        'Valor Pedido (R$)': Number(p.valor_pedido || 0), 'Frete (R$)': Number(p.valor_pedido || 0) * pct,
+                        'Valor Pedido (R$)': Number(p.valor_pedido || 0), 'Frete (R$)': p.frete_calculado != null ? Number(p.frete_calculado) : Number(p.valor_pedido || 0) * pct,
                     });
                 });
             }
@@ -230,14 +239,18 @@ export default function TabRomaneios({ isAdmin }) {
     };
 
     const kpis = useMemo(() => {
-        const freteTotal = romaneios.reduce((s, r) => s + Number(r.valor_frete || 0), 0);
+        // Com filtro de empresa, os cartões mostram só o que cabe àquela empresa
+        const lista = filtroEmpresa ? romaneiosFiltrados : romaneios;
+        const freteTotal = filtroEmpresa
+            ? lista.reduce((s, r) => s + freteDaEmpresa(r, filtroEmpresa), 0)
+            : lista.reduce((s, r) => s + Number(r.valor_frete || 0), 0);
         return {
-            total:       romaneios.length,
-            transito:    romaneios.filter(r => r.status === 'Em Trânsito').length,
-            finalizados: romaneios.filter(r => r.status === 'Entrega finalizada').length,
+            total:       lista.length,
+            transito:    lista.filter(r => r.status === 'Em Trânsito').length,
+            finalizados: lista.filter(r => r.status === 'Entrega finalizada').length,
             freteTotal,
         };
-    }, [romaneios]);
+    }, [romaneios, romaneiosFiltrados, filtroEmpresa]);
 
     return (
         <div>
@@ -290,6 +303,8 @@ export default function TabRomaneios({ isAdmin }) {
                     empresas={empresas}
                     exportar={exportar}
                     filtroDia={filtroDia}
+                    filtroEmpresa={filtroEmpresa}
+                    setFiltroEmpresa={setFiltroEmpresa}
                     filtroMes={filtroMes}
                     filtroStatus={filtroStatus}
                     fretesFretas={fretesFretas}
@@ -316,6 +331,8 @@ export default function TabRomaneios({ isAdmin }) {
                     setUsarPeriodo={setUsarPeriodo}
                     usarPeriodo={usarPeriodo}
                     veiculos={veiculos}
+                    caminhoes={caminhoes}
+                    motoristasCaminhao={motoristasCam}
                 />)} {/* fim guia cimento */}
 
             <Toast toast={toast} />

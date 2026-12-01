@@ -25,6 +25,7 @@ import EmailConfirmado       from "pages/email-confirmado";
 import DespesasCaminhoes    from "pages/despesas-caminhoes";
 import DespesasAdmTransporte from "pages/despesas-adm-transporte";
 import EntregasAcessorios   from "pages/entregas-acessorios";
+import EntregasGbi          from "pages/entregas-gbi";
 
 const Routes = () => (
     <BrowserRouter>
@@ -68,6 +69,7 @@ const Routes = () => (
 
                     {/* Entregas de Acessórios aos motoristas (admin apenas) */}
                     <Route path="/entregas-acessorios"      element={<AdminRoute><EntregasAcessorios /></AdminRoute>} />
+                    <Route path="/entregas-gbi"             element={<StaffRoute><EntregasGbi /></StaffRoute>} />
 
 
                     {/* Rota do carreteiro */}

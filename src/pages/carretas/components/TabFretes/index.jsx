@@ -3,6 +3,7 @@ import { AppIcon as Icon } from 'components';
 import PainelCaptacao from './components/PainelCaptacao';
 import PainelCustos from './components/PainelCustos';
 import TabelaFretes from './components/TabelaFretes';
+import TabelaCidades from './components/TabelaCidades';
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 export default function TabFretes({ isAdmin }) {
@@ -26,6 +27,7 @@ export default function TabFretes({ isAdmin }) {
                     { id: 'frota',      label: 'Fretes da Frota',      icon: 'Truck',   cor: '#2563EB' },
                     { id: 'terceiros',  label: 'Fretes de Terceiros',   icon: 'Users',   cor: '#D97706' },
                     { id: 'liz',        label: 'Frete Estoque',         icon: 'Package', cor: '#9333EA' },
+                    { id: 'cidades',    label: 'Tabela por empresa / veículo', icon: 'MapPin',  cor: '#059669' },
                 ].map(g => (
                     <button key={g.id} onClick={() => setGuia(g.id)}
                         className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
@@ -71,6 +73,7 @@ export default function TabFretes({ isAdmin }) {
                     isAdmin={isAdmin}
                 />
             )}
+            {guia === 'cidades' && <TabelaCidades isAdmin={isAdmin} />}
             {guia === 'liz' && (
                 <TabelaFretes
                     tipo="liz"

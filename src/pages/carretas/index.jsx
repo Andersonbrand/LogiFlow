@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { useAuth } from 'context/AuthContext';
 import { AppIcon as Icon, NavigationBar, BreadcrumbTrail } from 'components';
+import { fetchResumoAlertasOleo } from 'services/oleoService';
 
 import TabRomaneios from './components/TabRomaneios';
 import TabVolume from './components/TabVolume';
 import TabFretes from './components/TabFretes';
 import TabCustos from './components/TabCustos';
 import TabPneus from './components/TabPneus';
+import TabTrocaOleo from './components/TabTrocaOleo';
+import TabManutencoesMotoristas from './components/TabManutencoesMotoristas';
 import TabViagens from './components/TabViagens';
 import TabVeiculos from './components/TabVeiculos';
 import TabAbastecimentos from './components/TabAbastecimentos';
@@ -69,6 +72,8 @@ const TABS = [
     { id: 'financeiro',    label: 'Rel. Financeiro',   icon: 'BarChart3',     group: 'Financeiro' },
     { id: 'ordens',        label: 'Ordens de Serviço', icon: 'Wrench',        group: 'Gestão' },
     { id: 'pneus',         label: 'Pneus',             icon: 'Disc',          group: 'Gestão' },
+    { id: 'oleo',          label: 'Troca de Óleo',     icon: 'Droplets',      group: 'Gestão' },
+    { id: 'manutencoes',   label: 'Manutenções Mot.',  icon: 'ClipboardList', group: 'Gestão' },
     { id: 'empresas',      label: 'Empresas',          icon: 'Building2',     group: 'Gestão' },
     { id: 'duplicatas',    label: 'Duplicatas',        icon: 'AlertTriangle', group: 'Gestão' },
 ];
@@ -95,6 +100,13 @@ export default function CarretasPage() {
         try { sessionStorage.setItem(TAB_STORAGE_KEY, id); } catch {}
     };
     const [drawerOpen, setDrawerOpen] = useState(false);
+    // Alertas de troca de óleo (badge vermelho no menu lateral)
+    const [oleoResumo, setOleoResumo] = useState({ vencidos: 0, atencao: 0 });
+    useEffect(() => {
+        let vivo = true;
+        fetchResumoAlertasOleo(profile?.id).then(r => { if (vivo) setOleoResumo({ vencidos: r.vencidos, atencao: r.atencao }); }).catch(() => {});
+        return () => { vivo = false; };
+    }, [tab, profile?.id]);
     const tabAtual = TABS.find(t => t.id === tab);
 
     const SidebarItem = ({ t }) => {
@@ -108,7 +120,14 @@ export default function CarretasPage() {
                     color: ativo ? '#fff' : 'var(--color-muted-foreground)',
                 }}>
                 <Icon name={t.icon} size={16} color={ativo ? '#fff' : 'currentColor'} />
-                <span>{t.label}</span>
+                <span className="flex-1">{t.label}</span>
+                {t.id === 'oleo' && (oleoResumo.vencidos + oleoResumo.atencao) > 0 && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center text-white"
+                        style={{ backgroundColor: oleoResumo.vencidos > 0 ? '#DC2626' : '#D97706' }}
+                        title={`${oleoResumo.vencidos} vencida(s) · ${oleoResumo.atencao} em atenção`}>
+                        {oleoResumo.vencidos + oleoResumo.atencao}
+                    </span>
+                )}
             </button>
         );
     };
@@ -167,7 +186,7 @@ export default function CarretasPage() {
                                         {tabAtual?.label || 'Transporte — Carretas'}
                                     </h1>
                                     <p className="text-xs sm:text-sm font-caption" style={{ color: 'var(--color-muted-foreground)' }}>
-                                        Controle de viagens, frota e fretes de cimento
+                                        {tab === 'manutencoes' ? 'Serviços informados pelos motoristas de caminhões e carretas — oficina, KM, placa, serviço e valor' : 'Controle de viagens, frota e fretes de cimento'}
                                     </p>
                                 </div>
                                 {/* Botão menu — apenas em telas < lg */}
@@ -199,6 +218,8 @@ export default function CarretasPage() {
                             {tab === 'financeiro'     && <TabRelatorioFinanceiro isAdmin={admin} />}
                             {tab === 'ordens'          && <TabOrdensServico  isAdmin={admin} profile={profile} />}
                             {tab === 'pneus'           && <TabPneus          isAdmin={admin} />}
+                            {tab === 'manutencoes'    && <TabManutencoesMotoristas isAdmin={admin} />}
+                            {tab === 'oleo'           && <TabTrocaOleo      isAdmin={admin} profile={profile} onResumo={setOleoResumo} />}
                             {tab === 'empresas'       && <TabEmpresas       isAdmin={admin} />}
                             {tab === 'duplicatas'     && admin && <TabDuplicatas />}
                             

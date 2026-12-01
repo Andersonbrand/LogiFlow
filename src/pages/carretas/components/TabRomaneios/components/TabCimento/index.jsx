@@ -1,15 +1,16 @@
+import { ehRomaneioCaminhao, placaDoRomaneio } from 'utils/romaneioCaminhaoCarretas';
 import React from 'react';
 
 import { PrettySelect, AppIcon as Icon, Button, ActionButtonsGroup, ViewButton, EditButton, DeleteButton, SearchInput } from 'components';
 import { STATUS_ROMANEIO, STATUS_ROMANEIO_COLORS } from 'services/carretas';
 
 import { inputStyle } from '../../utils/constants';
-import { BRL, FMT_DATE } from '../../utils/helpers';
+import { BRL, FMT_DATE, empresasDoRomaneio, freteDaEmpresa } from '../../utils/helpers';
 import RomaneioFormModal from '../RomaneioFormModal';
 import RomaneioDetailModal from '../RomaneioDetailModal';
 
 // ─── guia === 'cimento' ───
-export default function TabCimento({ adminsFrete, detailModal, empresas, exportar, filtroDia, filtroMes, filtroStatus, fretesFretas, handleDelete, handleSetFiltroMes, handleStatusChange, isAdmin, kpis, load, loading, materiais, modal, motoristas, periodoCustom, pesquisa, romaneios, romaneiosFiltrados, setDetailModal, setFiltroDia, setFiltroStatus, setModal, setPeriodoCustom, setPesquisa, setUsarPeriodo, usarPeriodo, veiculos }) {
+export default function TabCimento({ adminsFrete, detailModal, empresas, exportar, filtroDia, filtroEmpresa, setFiltroEmpresa, filtroMes, filtroStatus, fretesFretas, handleDelete, handleSetFiltroMes, handleStatusChange, isAdmin, kpis, load, loading, materiais, modal, motoristas, periodoCustom, pesquisa, romaneios, romaneiosFiltrados, setDetailModal, setFiltroDia, setFiltroStatus, setModal, setPeriodoCustom, setPesquisa, setUsarPeriodo, usarPeriodo, veiculos, caminhoes = [], motoristasCaminhao = [] }) {
     return (
         <>
 
@@ -20,6 +21,11 @@ export default function TabCimento({ adminsFrete, detailModal, empresas, exporta
                         className="px-3 py-2 rounded-lg border text-sm" style={inputStyle}>
                         <option value="">Todos os status</option>
                         {STATUS_ROMANEIO.map(s => <option key={s} value={s}>{s}</option>)}
+                    </PrettySelect>
+                    <PrettySelect value={filtroEmpresa} onChange={e => setFiltroEmpresa(e.target.value)}
+                        className="px-3 py-2 rounded-lg border text-sm" style={inputStyle} title="Filtrar por empresa (opcional)">
+                        <option value="">Todas as empresas</option>
+                        {empresas.map(e => <option key={e.id} value={e.nome}>{e.nome}</option>)}
                     </PrettySelect>
                     <input type="month" value={filtroMes} onChange={e => { handleSetFiltroMes(e.target.value); setFiltroDia(''); setUsarPeriodo(false); }}
                         className="px-3 py-2 rounded-lg border text-sm" style={inputStyle}
@@ -80,7 +86,7 @@ export default function TabCimento({ adminsFrete, detailModal, empresas, exporta
                     { l: 'Total',       v: kpis.total,           c: '#1D4ED8', bg: '#EFF6FF', i: 'FileText'    },
                     { l: 'Em Trânsito', v: kpis.transito,        c: '#7C3AED', bg: '#EDE9FE', i: 'Truck'       },
                     { l: 'Finalizados', v: kpis.finalizados,     c: '#065F46', bg: '#D1FAE5', i: 'CheckCircle2' },
-                    { l: 'Frete Total', v: BRL(kpis.freteTotal), c: '#B45309', bg: '#FEF9C3', i: 'DollarSign'  },
+                    { l: filtroEmpresa ? `Frete — ${filtroEmpresa}` : 'Frete Total', v: BRL(kpis.freteTotal), c: '#B45309', bg: '#FEF9C3', i: 'DollarSign'  },
                 ].map(k => (
                     <div key={k.l} className="bg-white rounded-xl border p-4 shadow-sm" style={{ borderColor: 'var(--color-border)' }}>
                         <div className="flex items-center gap-2 mb-1">
@@ -143,8 +149,8 @@ export default function TabCimento({ adminsFrete, detailModal, empresas, exporta
                                         <tr key={r.id} className="border-t transition-colors"
                                             style={{
                                                 borderColor: 'var(--color-border)',
-                                                borderLeft: isCancelado ? '3px solid #9CA3AF' : '3px solid transparent',
-                                                backgroundColor: isCancelado ? '#F9FAFB' : (idx % 2 === 0 ? 'white' : '#F9FAFB'),
+                                                borderLeft: isCancelado ? '3px solid #9CA3AF' : (ehRomaneioCaminhao(r) ? '4px solid #EA580C' : '3px solid transparent'),
+                                                backgroundColor: isCancelado ? '#F9FAFB' : (ehRomaneioCaminhao(r) ? '#FFF7ED' : (idx % 2 === 0 ? 'white' : '#F9FAFB')),
                                             }}>
                                             <td className="px-3 py-3">
                                                 <button onClick={() => setDetailModal(r)}
@@ -156,14 +162,17 @@ export default function TabCimento({ adminsFrete, detailModal, empresas, exporta
                                             </td>
                                             <td className="px-3 py-3 hidden sm:table-cell" style={{ color: isCancelado ? '#9CA3AF' : 'var(--color-text-primary)' }}>{r.motorista?.name || '—'}</td>
                                             <td className="px-3 py-3 hidden md:table-cell" style={{ color: isCancelado ? '#9CA3AF' : 'var(--color-text-secondary)' }}>{r.destino || '—'}</td>
-                                            <td className="px-3 py-3 hidden tab:table-cell font-data text-xs" style={{ color: 'var(--color-text-secondary)' }}>{r.veiculo?.placa || '—'}</td>
+                                            <td className="px-3 py-3 hidden tab:table-cell font-data text-xs" style={{ color: 'var(--color-text-secondary)' }}>{placaDoRomaneio(r) || '—'}{ehRomaneioCaminhao(r) && <span className="block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full w-fit" style={{ backgroundColor: '#EA580C', color: '#fff' }} title="Frete conta na DRE de Caminhões">🚚 CAMINHÃO</span>}</td>
                                             <td className="px-3 py-3 text-right hidden tab:table-cell font-data text-xs whitespace-nowrap" style={{ color: 'var(--color-text-secondary)' }}>
                                                 {pesoItens > 0 ? `${pesoItens.toLocaleString('pt-BR')} kg` : '—'}
                                             </td>
                                             <td className="px-3 py-3 hidden tab:table-cell text-xs font-caption" style={{ color: 'var(--color-text-secondary)' }}>{FMT_DATE(r.data_saida)}</td>
                                             <td className="px-3 py-3 hidden tab:table-cell text-xs font-caption" style={{ color: 'var(--color-text-secondary)' }}>{FMT_DATE(r.data_chegada)}</td>
                                             <td className="px-3 py-3 text-right hidden lg:table-cell font-data text-xs font-semibold whitespace-nowrap" style={{ color: '#065F46' }}>{r.valor_carga ? BRL(r.valor_carga) : '—'}</td>
-                                            <td className="px-3 py-3 text-right hidden lg:table-cell font-data text-xs font-semibold whitespace-nowrap" style={{ color: '#7C3AED' }}>{r.valor_frete ? BRL(r.valor_frete) : '—'}</td>
+                                            <td className="px-3 py-3 text-right hidden lg:table-cell font-data text-xs font-semibold whitespace-nowrap" style={{ color: '#7C3AED' }}>{filtroEmpresa ? BRL(freteDaEmpresa(r, filtroEmpresa)) : (r.valor_frete ? BRL(r.valor_frete) : '—')}
+                                                {filtroEmpresa && <span className="block text-[10px] font-normal" style={{ color: '#6D28D9' }}>{filtroEmpresa}</span>}
+                                                {!filtroEmpresa && empresasDoRomaneio(r).length > 1 && <span className="block text-[10px] font-normal" style={{ color: 'var(--color-muted-foreground)' }}>{empresasDoRomaneio(r).length} empresas</span>}
+                                            </td>
                                             <td className="px-3 py-3 text-center">
                                                 <div className="flex items-center justify-center" title={r.motorista_id ? 'Vinculado a um motorista' : 'Pendente — sem motorista vinculado'}>
                                                     <Icon name={r.motorista_id ? 'CheckCircle2' : 'Clock'} size={20} color={r.motorista_id ? '#059669' : '#9CA3AF'} className="flex-shrink-0" />
@@ -206,6 +215,8 @@ export default function TabCimento({ adminsFrete, detailModal, empresas, exporta
                     onSaved={load}
                     motoristas={motoristas}
                     veiculos={veiculos}
+                    caminhoes={caminhoes}
+                    motoristasCaminhao={motoristasCaminhao}
                     empresas={empresas}
                     materiais={materiais}
                     fretesFretas={fretesFretas}

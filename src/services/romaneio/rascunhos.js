@@ -3,6 +3,22 @@ import { ensurePlaca, buildPayload, nextNumeroGlobal } from './payload';
 import { fetchRomaneioById } from './consulta';
 import { sincronizarStatusVeiculo } from './veiculo';
 
+// Identifica a etapa que falhou e preserva detalhes do Postgres (constraint/detalhe) para diagnóstico.
+// A mensagem técnica completa vai ao console (F12); a tela mostra a versão amigável.
+const falha = (etapa, err) => {
+    const extra = [err?.details, err?.hint].filter(Boolean).join(' | ');
+    console.error(`[Rascunho] Falha em "${etapa}":`, err);
+    return new Error(`${etapa}: ${err?.message || err}${extra ? ` (${extra})` : ''}`);
+};
+
+// pedido_index vem do índice na lista COMPLETA de pedidos do modal; _pedidos é filtrada (pedidos vazios
+// saem). Converte para o índice da lista gravada, para o item nunca apontar para o pedido errado.
+const reindexarItens = (itens = [], pedidosMeta = []) => {
+    const orig = pedidosMeta.map(p => p._idx);
+    if (orig.some(v => v === undefined)) return itens;
+    return itens.map(i => ({ ...i, pedido_index: orig.indexOf(i.pedido_index) })).map(i => (i.pedido_index < 0 ? { ...i, pedido_index: undefined } : i));
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RASCUNHOS DE ROMANEIO
 // ─────────────────────────────────────────────────────────────────────────────
@@ -43,7 +59,7 @@ export async function createRascunho(romaneio, itens = []) {
     });
     const { data: romData, error } = await supabase
         .from('romaneios').insert(payload).select('id').single();
-    if (error) throw error;
+    if (error) throw falha('Gravar rascunho', error);
     const romId = romData.id;
 
     const pedidosMeta = romaneio._pedidos || [];
@@ -51,14 +67,14 @@ export async function createRascunho(romaneio, itens = []) {
     if (pedidosMeta.length > 0) {
         const { data: pd, error: pe } = await supabase
             .from('romaneio_pedidos')
-            .insert(pedidosMeta.map(p => ({ ...p, romaneio_id: romId })))
+            .insert(pedidosMeta.map(({ _idx, ...p }) => ({ ...p, romaneio_id: romId })))
             .select('id');
-        if (pe) throw pe;
+        if (pe) throw falha('Gravar pedidos do rascunho', pe);
         (pd || []).forEach((p, i) => { pedidoIdMap[i] = p.id; });
     }
     if (itens.length > 0) {
         const { error: ie } = await supabase.from('romaneio_itens').insert(
-            itens.map(i => ({
+            reindexarItens(itens, pedidosMeta).map(i => ({
                 romaneio_id: romId,
                 material_id: i.material_id || null,
                 quantidade:  Number(i.quantidade) || 1,
@@ -70,7 +86,7 @@ export async function createRascunho(romaneio, itens = []) {
                 peso_unit:         i.peso_unit != null ? Number(i.peso_unit) : null,
             }))
         );
-        if (ie) throw ie;
+        if (ie) throw falha('Gravar itens do rascunho', ie);
     }
     return fetchRomaneioById(romId);
 }
@@ -85,10 +101,10 @@ export async function updateRascunho(id, romaneio, itens) {
     // Mesma ordem de updateRomaneio: itens (filhos) antes de pedidos (pais),
     // pois romaneio_itens.pedido_id referencia romaneio_pedidos.id.
     const { error: delItensErr } = await supabase.from('romaneio_itens').delete().eq('romaneio_id', id);
-    if (delItensErr) throw new Error('Falha ao remover itens antigos do rascunho: ' + delItensErr.message);
+    if (delItensErr) throw falha('Remover itens antigos do rascunho', delItensErr);
 
     const { error: delPedidosErr } = await supabase.from('romaneio_pedidos').delete().eq('romaneio_id', id);
-    if (delPedidosErr) throw new Error('Falha ao remover pedidos antigos do rascunho: ' + delPedidosErr.message);
+    if (delPedidosErr) throw falha('Remover pedidos antigos do rascunho', delPedidosErr);
 
     const pedidoIdMap = {};
     const pedidosMeta = romaneio._pedidos || [];
@@ -96,14 +112,14 @@ export async function updateRascunho(id, romaneio, itens) {
         // Remove o campo `id` para evitar conflito com registros antigos após o DELETE
         const { data: pd, error: pe } = await supabase
             .from('romaneio_pedidos')
-            .insert(pedidosMeta.map(({ id: _omit, ...p }) => ({ ...p, romaneio_id: id })))
+            .insert(pedidosMeta.map(({ id: _omit, _idx, ...p }) => ({ ...p, romaneio_id: id })))
             .select('id');
-        if (pe) throw pe;
+        if (pe) throw falha('Gravar pedidos do rascunho', pe);
         (pd || []).forEach((p, i) => { pedidoIdMap[i] = p.id; });
     }
     if (itens !== undefined && itens.length > 0) {
         const { error: ie } = await supabase.from('romaneio_itens').insert(
-            itens.map(i => ({
+            reindexarItens(itens, pedidosMeta).map(i => ({
                 romaneio_id: id,
                 material_id: i.material_id || null,
                 quantidade:  Number(i.quantidade) || 1,
@@ -115,7 +131,7 @@ export async function updateRascunho(id, romaneio, itens) {
                 peso_unit:         i.peso_unit != null ? Number(i.peso_unit) : null,
             }))
         );
-        if (ie) throw ie;
+        if (ie) throw falha('Gravar itens do rascunho', ie);
     }
     const custoAntes = Number(romAntes?.custo_motorista || 0);
     const custoDepois = Number(romaneio.custo_motorista || 0);
@@ -132,7 +148,7 @@ export async function updateRascunho(id, romaneio, itens) {
         ...buildPayload(romaneio, diariaCriadaEm),
         sugestao_veiculo: romaneio.sugestao_veiculo || null,
     })).eq('id', id);
-    if (error) throw error;
+    if (error) throw falha('Atualizar dados do rascunho', error);
     return fetchRomaneioById(id);
 }
 

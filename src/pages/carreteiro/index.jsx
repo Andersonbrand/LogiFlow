@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 
 import * as XLSX from 'xlsx';
 
+import ManutencoesMotorista from 'components/ManutencoesMotorista';
 import { useAuth } from 'context/AuthContext';
 import { useToast } from 'hooks/useToast';
 import { useConfirm, NavigationBar, AppIcon as Icon, BreadcrumbTrail, Toast, ModalHeader } from 'components';
@@ -156,6 +157,7 @@ export default function CarreteiroDashboard() {
         { id: 'registros',     label: 'Registrar Viagem',  icon: 'FilePlus' },
         { id: 'abastecimentos',label: 'Abastecimentos',    icon: 'Fuel' },
         { id: 'checklist',     label: 'Checklist',         icon: 'ClipboardCheck' },
+        { id: 'manutencoes',   label: 'Manutenções',       icon: 'Wrench' },
     ];
 
     
@@ -175,7 +177,7 @@ export default function CarreteiroDashboard() {
                     <div className="flex">
 
                         {/* ── Sidebar desktop (lg+) ──────────────────────── */}
-                        <aside className="hidden lg:flex flex-col flex-shrink-0 sticky top-[60px] h-[calc(100vh-60px)] overflow-y-auto border-r"
+                        <aside className="hidden lg:flex flex-col flex-shrink-0 sticky below-nav-sticky overflow-y-auto border-r"
                             style={{ width: 210, borderColor: 'var(--color-border)', backgroundColor: 'var(--color-card)' }}>
                             <nav className="flex flex-col gap-1 p-3">
                                 {/* Perfil */}
@@ -400,6 +402,10 @@ export default function CarreteiroDashboard() {
 
                                     {tab === 'abastecimentos' && (
                                         <TabAbastecimentos abastFiltrados={abastFiltrados} handleDeleteAbast={handleDeleteAbast} handleEditAbast={handleEditAbast} seletorPlaca={seletorPlaca} totais={totais} />
+                                    )}
+
+                                    {tab === 'manutencoes' && (
+                                        <ManutencoesMotorista userId={user?.id || profile?.id} origem="carreta" veiculos={veiculosProprios} />
                                     )}
 
                                     {tab === 'checklist' && (

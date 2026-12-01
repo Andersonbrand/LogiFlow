@@ -17,4 +17,5 @@ export { default as EmailConfirmado } from './email-confirmado';
 export { default as DespesasCaminhoes } from './despesas-caminhoes';
 export { default as DespesasAdmTransporte } from './despesas-adm-transporte';
 export { default as EntregasAcessorios } from './entregas-acessorios';
+export { default as EntregasGbi } from './entregas-gbi';
 export { default as NotFound } from './not-found';

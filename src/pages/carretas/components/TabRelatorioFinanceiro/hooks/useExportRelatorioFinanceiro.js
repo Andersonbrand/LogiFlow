@@ -1,4 +1,5 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
+import { abaTabelaPadrao, abaResumoPadrao } from 'utils/dreModel';
 import { calcularBonusCarreteiro } from 'services/carretas';
 import { FMT_DATE } from '../../../utils/helpers';
 
@@ -46,8 +47,7 @@ export function useExportRelatorioFinanceiro({ bonusConfig, dados, dadosPorPlaca
             ['Viagens Finalizadas', dados.viagensFinalizadas, ''],
             ['Carregamentos', dados.totalCarregamentos, ''],
         ];
-        const ws1 = XLSX.utils.aoa_to_sheet(resumo);
-        ws1['!cols'] = [{ wch: 45 }, { wch: 18 }, { wch: 10 }];
+        const ws1 = abaResumoPadrao(resumo);
         XLSX.utils.book_append_sheet(wb, ws1, 'Resumo Financeiro');
 
         // Aba 2 — Por Motorista
@@ -58,8 +58,7 @@ export function useExportRelatorioFinanceiro({ bonusConfig, dados, dadosPorPlaca
             ]),
             ['TOTAL', dados.totalCarregamentos, dados.receitaTotal, dados.viagensFinalizadas, dados.bonusTotal, dados.receitaTotal + dados.bonusTotal],
         ];
-        const ws2 = XLSX.utils.aoa_to_sheet(rowsM);
-        ws2['!cols'] = [{ wch: 22 },{ wch: 15 },{ wch: 20 },{ wch: 20 },{ wch: 14 },{ wch: 20 }];
+        const ws2 = abaTabelaPadrao(rowsM[0], rowsM.slice(1));
         XLSX.utils.book_append_sheet(wb, ws2, 'Por Motorista');
 
         // Aba 3 — Abastecimentos (diesel e arla separados)
@@ -72,8 +71,7 @@ export function useExportRelatorioFinanceiro({ bonusConfig, dados, dadosPorPlaca
             ]),
             ['TOTAL', '', '', '', dados.litrosDiesel, dados.valorDiesel, dados.litrosArla, dados.valorArla, dados.despesaCombustivel],
         ];
-        const ws3 = XLSX.utils.aoa_to_sheet(rowsAbst);
-        ws3['!cols'] = [12,20,12,18,10,14,10,14,14].map(w => ({ wch: w }));
+        const ws3 = abaTabelaPadrao(rowsAbst[0], rowsAbst.slice(1));
         XLSX.utils.book_append_sheet(wb, ws3, 'Abastecimentos');
 
         const nome = `relatorio_financeiro_carretas_${dados.periodo.replace(/\s/g,'_')}.xlsx`;
@@ -110,8 +108,7 @@ const exportarPorPlaca = () => {
             ['MARGEM LÍQUIDA', margem],
             ['Margem %', receita > 0 ? `${((margem / receita) * 100).toFixed(2)}%` : '0%'],
         ];
-        const ws1 = XLSX.utils.aoa_to_sheet(resumo);
-        ws1['!cols'] = [{ wch: 40 }, { wch: 18 }];
+        const ws1 = abaResumoPadrao(resumo);
         XLSX.utils.book_append_sheet(wb, ws1, 'Resumo');
 
         // Aba Viagens
@@ -121,8 +118,7 @@ const exportarPorPlaca = () => {
                 ...viags.map(v => [v.numero, v.status, v.motorista?.name || '', FMT_DATE(v.data_saida), v.destino || '', v.toneladas || 0, calcularBonusCarreteiro(v.destino, bonusConfig)]),
                 ['TOTAL', '', '', '', '', '', bonus],
             ];
-            const wsV = XLSX.utils.aoa_to_sheet(rowsV);
-            wsV['!cols'] = [12,18,20,12,20,10,12].map(w => ({ wch: w }));
+            const wsV = abaTabelaPadrao(rowsV[0], rowsV.slice(1));
             XLSX.utils.book_append_sheet(wb, wsV, 'Viagens');
         }
 
@@ -137,8 +133,7 @@ const exportarPorPlaca = () => {
                 ]),
                 ['TOTAL', '', '', '', '', '', '', '', receitaRoms],
             ];
-            const wsR = XLSX.utils.aoa_to_sheet(rowsR);
-            wsR['!cols'] = [14,16,20,18,20,12,10,16,14].map(w => ({ wch: w }));
+            const wsR = abaTabelaPadrao(rowsR[0], rowsR.slice(1));
             XLSX.utils.book_append_sheet(wb, wsR, 'Romaneios');
         }
 
@@ -149,8 +144,7 @@ const exportarPorPlaca = () => {
                 ...carrg.map(c => [FMT_DATE(c.data_carregamento), c.numero_pedido || '', c.numero_nota_fiscal || '', c.empresa?.nome || '', c.destino || '', c.motorista?.name || '', c.quantidade || 0, c.unidade_quantidade || '', Number(c.valor_frete_calculado || 0)]),
                 ['TOTAL', '', '', '', '', '', '', '', receitaCarrg],
             ];
-            const wsC = XLSX.utils.aoa_to_sheet(rowsC);
-            wsC['!cols'] = [12,12,10,18,20,20,8,8,14].map(w => ({ wch: w }));
+            const wsC = abaTabelaPadrao(rowsC[0], rowsC.slice(1));
             XLSX.utils.book_append_sheet(wb, wsC, 'Fretes');
         }
 
@@ -161,8 +155,7 @@ const exportarPorPlaca = () => {
                 ...absts.map(a => [FMT_DATE(a.data_abastecimento), a.motorista?.name || '', a.posto || '', Number(a.litros_diesel || 0), Number(a.valor_diesel || 0), Number(a.litros_arla || 0), Number(a.valor_arla || 0), Number(a.valor_total || 0)]),
                 ['TOTAL', '', '', lDiesel, vDiesel, lArla, vArla, combustivel],
             ];
-            const wsA = XLSX.utils.aoa_to_sheet(rowsA);
-            wsA['!cols'] = [12,20,18,10,14,10,14,14].map(w => ({ wch: w }));
+            const wsA = abaTabelaPadrao(rowsA[0], rowsA.slice(1));
             XLSX.utils.book_append_sheet(wb, wsA, 'Abastecimentos');
         }
 
@@ -173,8 +166,7 @@ const exportarPorPlaca = () => {
                 ...desps.map(d => [FMT_DATE(d.data_despesa), d.categoria, d.descricao || '', d.nota_fiscal || '', d.forma_pagamento === 'a_prazo' ? `A Prazo (${d.tipo_pagamento || ''})` : `À Vista (${d.tipo_pagamento || ''})`, Number(d.valor || 0)]),
                 ['TOTAL', '', '', '', '', despExtra],
             ];
-            const wsD = XLSX.utils.aoa_to_sheet(rowsD);
-            wsD['!cols'] = [12,22,30,12,18,14].map(w => ({ wch: w }));
+            const wsD = abaTabelaPadrao(rowsD[0], rowsD.slice(1));
             XLSX.utils.book_append_sheet(wb, wsD, 'Despesas Extras');
         }
 

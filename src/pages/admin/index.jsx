@@ -16,11 +16,13 @@ import BackupPanel from './BackupPanel';
 import ConfiguracoesPanel from './ConfiguracoesPanel';
 import TabUsuarios from './components/TabUsuarios';
 import TabAprovacoes from './components/TabAprovacoes';
+import TabDreGeral from './components/TabDreGeral';
+import TabAcessoSistema from './components/TabAcessoSistema';
 import EditandoUsuario from './components/EditandoUsuario';
 import CriandoUsuario from './components/CriandoUsuario';
 
 export default function AdminPanel() {
-    const { profile, isAdmin } = useAuth();
+    const { profile, isAdmin, isDev } = useAuth();
     const navigate = useNavigate();
     const { toast, showToast } = useToast();
     const [users, setUsers]         = useState([]);
@@ -28,6 +30,7 @@ export default function AdminPanel() {
     const [romaneios, setRomaneios] = useState([]);
     const [tab, setTab]             = useState('usuarios');
     const [loading, setLoading]     = useState(true);
+    const [jaCarregou, setJaCarregou] = useState(false); // recargas em segundo plano não trocam a tela por spinner (preserva DRE gerada, formulários etc.)
     const [editandoUsuario, setEditandoUsuario] = useState(null); // usuário sendo editado (qualquer papel)
     const [editUsuarioForm, setEditUsuarioForm] = useState({ name: '', tipo_veiculo: '', cnh_numero: '', cnh_categoria: '', cnh_vencimento: '', data_nascimento: '', is_terceiro: false });
     const [savingEditUsuario, setSavingEditUsuario] = useState(false);
@@ -52,6 +55,7 @@ export default function AdminPanel() {
             showToast('Erro ao carregar dados: ' + err.message, 'error');
         }
         setLoading(false);
+        setJaCarregou(true);
     }, []); // eslint-disable-line
 
     // ✅ FIX: useEffect e useRecarregarAoVoltar no nível raiz do componente
@@ -195,12 +199,15 @@ export default function AdminPanel() {
         { id: 'usuarios',    label: 'Usuários',    icon: 'Users' },
         { id: 'motoristas',  label: 'Motoristas',  icon: 'Truck' },
         { id: 'aprovacoes',  label: 'Aprovações',  icon: 'CheckSquare', badge: romaneios.length || null },
+        { id: 'dre',         label: 'DRE Geral',   icon: 'BarChart3' },
         { id: 'corredores',  label: 'Corredores',  icon: 'Map' },
         { id: 'backup',      label: 'Backup',      icon: 'Archive' },
         { id: 'configuracoes', label: 'Configurações', icon: 'Settings' },
+        // Acesso ao sistema / manutenção: exclusivo do desenvolvedor
+        ...(isDev() ? [{ id: 'acesso', label: 'Acesso ao sistema', icon: 'ShieldAlert' }] : []),
     ];
 
-    if (loading) return (
+    if (loading && !jaCarregou) return (
         <div className="min-h-screen" style={{ backgroundColor: 'var(--color-background)' }}>
             <NavigationBar />
             <div className="flex items-center justify-center h-64">
@@ -276,6 +283,9 @@ export default function AdminPanel() {
                     )}
 
                     {/* ── ABA BACKUP ───────────────────────────────────────── */}
+                    {tab === 'dre' && <TabDreGeral showToast={showToast} />}
+                    {tab === 'acesso' && isDev() && <TabAcessoSistema showToast={showToast} />}
+
                     {tab === 'backup' && <BackupPanel />}
 
                     {/* ── ABA CONFIGURAÇÕES ───────────────────────────────── */}

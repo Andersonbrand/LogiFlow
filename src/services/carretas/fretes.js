@@ -92,3 +92,26 @@ export function fetchFretesPorTipo(tipo) {
 export function insertFretes(linhas) {
     return supabase.from('carretas_fretes').insert(linhas).select();
 }
+
+// ─── Tabela de frete por cidade (carretas e caminhões — KM ida e volta + valor final) ───
+/** tipo: 'carreta' | 'caminhao' | undefined (todos). */
+export async function fetchFretesTabelaCidades(tipo) {
+    let q = supabase.from('fretes_tabela_cidades').select('*').order('cidade', { ascending: true });
+    if (tipo) q = q.eq('veiculo_tipo', tipo);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data || [];
+}
+export async function createFreteTabelaCidade(payload) {
+    const { data, error } = await supabase.from('fretes_tabela_cidades').insert(payload).select().single();
+    if (error) throw error;
+    return data;
+}
+export async function updateFreteTabelaCidade(id, payload) {
+    const { error } = await supabase.from('fretes_tabela_cidades').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+}
+export async function deleteFreteTabelaCidade(id) {
+    const { error } = await supabase.from('fretes_tabela_cidades').delete().eq('id', id);
+    if (error) throw error;
+}

@@ -20,6 +20,9 @@ export { default as Input } from './Input';
 export { default as SearchInput } from './SearchInput';
 export { default as MobileMenuOverlay } from './MobileMenuOverlay';
 export { ModalHeader, ModalOverlay, Field } from './ModalShell';
+export { default as FiltroMesPeriodo, useFiltroMesPeriodo } from './FiltroMesPeriodo';
+// DreDemonstrativo NÃO entra neste barrel de propósito: ele puxa a biblioteca de Excel (~1,2 MB).
+// Importe direto de 'components/DreDemonstrativo' nas telas que o usam.
 export { default as MultiFotoField } from './MultiFotoField';
 export { default as NavigationBar } from './NavigationBar';
 export { default as NotificationBell } from './NotificationBell';

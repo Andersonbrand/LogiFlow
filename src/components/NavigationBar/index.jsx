@@ -13,6 +13,7 @@ import MobileMenuOverlay from '../MobileMenuOverlay';
 
 const NAV_ITEMS = [
     { id: 'dashboard',    name: 'Dashboard',  path: '/',                         icon: 'LayoutDashboard', roles: ['admin','operador'] },
+    { id: 'entregas-gbi', name: 'Entregas GBI', path: paths.EntregasGbi,         icon: 'PackageCheck',    roles: ['admin','operador'] },
     { id: 'romaneios',    name: 'Romaneios',  path: paths.Romaneios,                icon: 'FileText',        roles: ['admin','operador'] },
     { id: 'materiais',    name: 'Materiais',  path: paths.MaterialCatalog,         icon: 'Package',         roles: ['admin','operador'] },
     { id: 'veiculos',     name: 'Veículos',   path: paths.VehicleFleet, icon: 'Truck',           roles: ['admin','operador'] },
@@ -94,9 +95,8 @@ export default function NavigationBar() {
                         })}
                     </div>
 
-                    <div className="flex-1" />
 
-                    <div className="flex items-center gap-3">
+                    <div className="nav-right-group flex items-center gap-3 flex-shrink-0 ml-auto">
                         {user && <NotificationBell />}
                         {user && (
                             <div className="hidden tab:flex items-center gap-2 mr-2 relative group">
@@ -109,12 +109,12 @@ export default function NavigationBar() {
                                         style={{ width: 30, height: 30, backgroundColor: 'var(--color-primary)', fontSize: 12 }}>
                                         {(profile?.name || user.email || 'U')[0].toUpperCase()}
                                     </div>
-                                    <div className="flex flex-col leading-none text-left">
+                                    <div className="nav-user-text flex flex-col leading-none text-left">
                                         <span className="text-xs font-medium max-w-[120px] truncate" style={{ color: 'var(--color-text-primary)' }}>
                                             {profile?.name || user.email}
                                         </span>
                                         <span className="text-[10px] font-caption capitalize" style={{ color: 'var(--color-muted-foreground)' }}>
-                                            {profile?.role || 'operador'}
+                                            {profile?.is_dev ? 'desenvolvedor' : (profile?.role || 'operador')}
                                         </span>
                                     </div>
                                     <Icon name="ChevronDown" size={12} color="var(--color-muted-foreground)" />
@@ -142,7 +142,7 @@ export default function NavigationBar() {
                             onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                         >
                             <Icon name="LogOut" size={14} color="#DC2626" strokeWidth={2} />
-                            <span>Sair</span>
+                            <span className="nav-logout-label">Sair</span>
                         </button>
                         <button className="nav-mobile-toggle tab:hidden" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}>
                             <Icon name="Menu" size={22} color="currentColor" />

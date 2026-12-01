@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { calcularFretePedidoMulti, FRETE_CATEGORIAS } from 'config/freteConfig';
 import { AppIcon as Icon } from 'components';
 
+import { fetchDestinos } from 'services/romaneio';
 import { brl } from '../../utils/helpers';
 import TabDados from './components/TabDados';
 import TabPedidos from './components/TabPedidos';
@@ -24,6 +25,8 @@ export default function RascunhoFormModal({ rascunho, vehicles, materials, motor
     const [saving, setSaving]   = useState(false);
     const [aiLoading, setAiLoading] = useState(false);
     const [aiSugestao, setAiSugestao] = useState('');
+    const [destinos, setDestinos] = useState([]);
+    useEffect(() => { fetchDestinos().then(setDestinos).catch(() => {}); }, []);
     const [buscaPedido, setBuscaPedido] = useState('');
     const [openPedidos, setOpenPedidos] = useState(() => new Set([0]));
     const togglePedido = idx => setOpenPedidos(s => {
@@ -276,7 +279,8 @@ export default function RascunhoFormModal({ rascunho, vehicles, materials, motor
                 valor_frete_calculado: totais.frete     || null,
                 valor_total_carga:     totais.valorCarga || null,
                 sugestao_veiculo:      aiSugestao       || null,
-                _pedidos: pedidos.filter(p => p.numero_pedido || p.valor_pedido).map(p => ({
+                _pedidos: pedidos.map((p, _idx) => ({ ...p, _idx })).filter(p => p.numero_pedido || p.valor_pedido).map(p => ({
+                    _idx:            p._idx,
                     numero_pedido:   p.numero_pedido || '',
                     cidade_destino:  p.cidade_destino || form.destino,
                     valor_pedido:    Number(p.valor_pedido || 0),
@@ -343,6 +347,7 @@ export default function RascunhoFormModal({ rascunho, vehicles, materials, motor
                     motoristasComId={motoristasComId}
                     setF={setF}
                     vehicles={vehicles}
+                    destinos={destinos}
                 />
                     )}
 

@@ -1,9 +1,9 @@
 import React from 'react';
 
-import { PrettySelect } from 'components';
+import { PrettySelect, SelectBusca } from 'components';
 
 // ─── tab === 'dados' ───
-export default function TabDados({ form, inputCls, inputStyle, motoristasComId, setF, vehicles }) {
+export default function TabDados({ form, inputCls, inputStyle, motoristasComId, setF, vehicles, destinos = [] }) {
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {/* Motorista — select dos cadastrados */}
@@ -21,8 +21,18 @@ export default function TabDados({ form, inputCls, inputStyle, motoristasComId, 
 
                             {/* Destino */}
                             <div>
-                                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>Destino <span style={{ color: '#DC2626' }}>*</span></label>
-                                <input value={form.destino} onChange={e => setF('destino', e.target.value)} className={inputCls} style={inputStyle} placeholder="Cidade / Endereço" />
+                                <SelectBusca label="Destino" required
+                                    options={form.destino && !destinos.includes(form.destino)
+                                        ? [{ value: form.destino, label: form.destino, sublabel: 'valor atual' }, ...destinos.map(d => ({ value: d, label: d }))]
+                                        : destinos.map(d => ({ value: d, label: d }))}
+                                    value={form.destino}
+                                    placeholder="Selecione a cidade"
+                                    allowCustom
+                                    customValue={form.destino}
+                                    customPlaceholder="Cidade, UF"
+                                    onCustomSubmit={v => setF('destino', v)}
+                                    onSelect={opt => setF('destino', opt.value)}
+                                />
                             </div>
 
                             {/* Veículo */}

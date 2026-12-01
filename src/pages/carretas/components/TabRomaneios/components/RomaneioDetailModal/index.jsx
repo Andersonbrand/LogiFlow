@@ -1,3 +1,4 @@
+import { ehRomaneioCaminhao, placaDoRomaneio } from 'utils/romaneioCaminhaoCarretas';
 import React from 'react';
 
 import { STATUS_ROMANEIO_COLORS } from 'services/carretas';
@@ -30,12 +31,16 @@ export default function RomaneioDetailModal({ romaneio, onClose }) {
                     {[
                         { l: 'Status',      v: <StatusBadge status={romaneio.status} /> },
                         { l: 'Motorista',   v: romaneio.motorista?.name || '—' },
-                        { l: 'Placa',       v: romaneio.veiculo?.placa  || '—' },
+                        { l: 'Placa',       v: `${placaDoRomaneio(romaneio) || '—'}${ehRomaneioCaminhao(romaneio) ? ' (caminhão — frete na DRE de Caminhões)' : ''}` },
                         { l: 'Destino',     v: romaneio.destino          || '—' },
                         { l: 'Cidades adicionais', v: parseParadas(romaneio.paradas).length > 0 ? parseParadas(romaneio.paradas).join(', ') : '—' },
                         { l: 'Data Saída',  v: FMT_DATE(romaneio.data_saida) },
                         { l: 'Data Chegada',v: FMT_DATE(romaneio.data_chegada) },
                         { l: 'Modo de frete', v: TIPOS_CALCULO_FRETE_ROMANEIO.find(t => t.value === (romaneio.tipo_calculo_frete || 'percentual_pedido'))?.label || '—' },
+                        ...(romaneio.tipo_calculo_frete === 'tabela_cidade' && romaneio.frete_tabela_ref
+                            ? [{ l: 'Tabela de frete', v: romaneio.frete_tabela_ref }] : []),
+                        ...(Array.isArray(romaneio.empresas) && romaneio.empresas.length > 1
+                            ? [{ l: 'Empresas responsáveis', v: romaneio.empresas.join(', ') }] : []),
                         ...(romaneio.tipo_calculo_frete === 'valor_fixo' && romaneio.frete_fixo_responsavel
                             ? [{ l: 'Frete combinado com', v: `${romaneio.frete_fixo_responsavel}${romaneio.frete_fixo_combinado_em ? ' em ' + FMT_DATE(romaneio.frete_fixo_combinado_em) : ''}` }]
                             : []),

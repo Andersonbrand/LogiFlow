@@ -34,7 +34,7 @@ export function useRelatoriosPeriodo({ abastecimentosCaminhao, mesRef, periodo, 
         const dia = r.saida?.slice(0, 10);
         return dia && dia >= periodoIni && (!periodoFim || dia <= periodoFim);
     }), [romaneios, periodoIni, periodoFim]);
-    const romFinalizados = romFiltrados.filter(r => r.status === 'Finalizado');
+    const romFinalizados = romFiltrados.filter(r => r.status === 'Finalizado' || r._origemCarretas);
 
     // Custo real de combustível (diesel + Arla) por mês, a partir dos registros
     // de abastecimento lançados por cada motorista de caminhão — esse é o custo

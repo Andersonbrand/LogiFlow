@@ -13,10 +13,13 @@ import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
 import { getAnexoTipo, downloadAnexo } from './utils/helpers';
 import TabOs from './components/TabOs';
 import TabPneus from './components/TabPneus';
+import TabOleo from './components/TabOleo';
+import ModalExecutarOleo from './components/ModalExecutarOleo';
+import ModalOverlay from './components/ModalOverlay';
 import ModalFinalizar from './components/ModalFinalizar';
 import ModalProblema from './components/ModalProblema';
 import ModalPeca from './components/ModalPeca';
-import { useMecanicoPneus, useMecanicoOrdens } from './hooks';
+import { useMecanicoPneus, useMecanicoOrdens, useMecanicoOleo } from './hooks';
 
 export default function MecanicoPage() {
     const { user, profile } = useAuth();
@@ -59,12 +62,22 @@ export default function MecanicoPage() {
     
      // eslint-disable-line
 
+    const oleo = useMecanicoOleo({ user, showToast });
+
     useEffect(() => {
         load();
         // Realtime: atualiza automaticamente quando admin excluir ou modificar uma OS
         const unsub = subscribeTabela('carretas_ordens_servico', load);
         return () => unsub();
     }, [load]); // eslint-disable-line
+
+    // Troca de óleo: carrega e atualiza sozinho quando o admin envia/edita uma requisição
+    const loadOleo = oleo.load;
+    useEffect(() => {
+        loadOleo();
+        const unsub = subscribeTabela('oleo_requisicoes', loadOleo);
+        return () => unsub();
+    }, [loadOleo]);
     useRecarregarAoVoltar(load);
 
     
@@ -151,6 +164,7 @@ export default function MecanicoPage() {
                         {[
                             { id: 'os', label: 'Ordens de Serviço', icon: 'Wrench' },
                             { id: 'pneus', label: 'Pneus', icon: 'CircleDot' },
+                            { id: 'oleo', label: 'Troca de Óleo', icon: 'Droplets' },
                         ].map(t => (
                             <button key={t.id} onClick={() => setPageTab(t.id)}
                                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
@@ -188,6 +202,16 @@ export default function MecanicoPage() {
                     setPecaQtd={setPecaQtd}
                     setPecasParaSolicitar={setPecasParaSolicitar}
                 />
+                    )}
+
+                    {pageTab === 'oleo' && (
+                        <TabOleo
+                            andamento={oleo.andamento} pendentes={oleo.pendentes} problemas={oleo.problemas} alertas={oleo.alertas}
+                            filtro={oleo.filtro} setFiltro={oleo.setFiltro} loading={oleo.loading} semTabela={oleo.semTabela} visiveis={oleo.visiveis}
+                            filtroData={oleo.filtroData}
+                            setModalExecutar={oleo.setModalExecutar} setModalProblema={oleo.setModalProblema} setDescProblema={oleo.setDescProblema}
+                            handleIniciar={oleo.handleIniciar}
+                        />
                     )}
 
                     {pageTab === 'pneus' && (
@@ -258,6 +282,37 @@ export default function MecanicoPage() {
                     setPecaItemOutro={setPecaItemOutro}
                     setPecaQtd={setPecaQtd}
                 />
+            )}
+
+            {/* Troca de óleo: finalizar */}
+            {oleo.modalExecutar && (
+                <ModalExecutarOleo
+                    req={oleo.modalExecutar} user={user} profile={profile}
+                    catalogo={oleo.catalogo} setCatalogo={oleo.setCatalogo} pecasCatalogo={oleo.pecasCatalogo}
+                    motoristas={oleo.motoristas} veiculoOptions={oleo.veiculoOptions} veiculos={oleo.veiculos} caminhoes={oleo.caminhoes}
+                    showToast={showToast}
+                    onClose={() => oleo.setModalExecutar(null)}
+                    onDone={() => { oleo.setModalExecutar(null); oleo.load(); }}
+                />
+            )}
+
+            {/* Troca de óleo: reportar problema */}
+            {oleo.modalProblema && (
+                <ModalOverlay onClose={() => oleo.setModalProblema(null)}>
+                    <div className="px-4 sm:px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--color-border)' }}>
+                        <h2 className="font-heading font-bold text-base">Reportar problema</h2>
+                        <button onClick={() => oleo.setModalProblema(null)} className="p-1.5 rounded-lg hover:bg-gray-100"><Icon name="X" size={18} color="var(--color-muted-foreground)" /></button>
+                    </div>
+                    <div className="px-4 sm:px-5 py-4 space-y-3">
+                        <p className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>Descreva o que impediu a troca (ex.: falta de óleo, peça danificada, vazamento).</p>
+                        <textarea value={oleo.descProblema} onChange={e => oleo.setDescProblema(e.target.value)} rows={4}
+                            className="w-full px-3 py-2 rounded-lg border text-sm outline-none" style={{ borderColor: 'var(--color-border)' }} />
+                    </div>
+                    <div className="flex gap-2 px-4 sm:px-5 pb-5 justify-end">
+                        <button onClick={() => oleo.setModalProblema(null)} className="px-4 py-2.5 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
+                        <button onClick={oleo.handleReportarProblema} className="px-4 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ backgroundColor: '#DC2626' }}>Reportar</button>
+                    </div>
+                </ModalOverlay>
             )}
 
             <Toast toast={toast} />

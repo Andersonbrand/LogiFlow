@@ -3,12 +3,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useToast } from 'hooks/useToast';
 import { parseParadas, PrettySelect, CidadesAdicionaisField, AppIcon as Icon, Button, Toast, Field, ModalHeader } from 'components';
 import { calcularFretePedidoMulti, FRETE_CATEGORIAS } from 'config/freteConfig';
-import { updateRomaneio, createRomaneio, STATUS_ROMANEIO } from 'services/carretas';
+import { updateRomaneio, createRomaneio, STATUS_ROMANEIO, fetchFretesTabelaCidades } from 'services/carretas';
 
 import ModalOverlay from '../ModalOverlay';
 import { inputCls, inputStyle, TIPOS_CALCULO_FRETE_ROMANEIO } from '../../utils/constants';
 import DestinoSelect from '../DestinoSelect';
-import { BRL } from '../../utils/helpers';
+import { BRL, empresasDoRomaneio } from '../../utils/helpers';
 import PedidoCardCarretas from '../PedidoCardCarretas';
 
 // ─── Card de Pedido — cabeçalho (cliente/vendedor/frete) + materiais do pedido ─
@@ -21,7 +21,7 @@ const EMPTY_PEDIDO_CARRETAS = () => ({
 });
 
 // ─── Modal Formulário Romaneio ─────────────────────────────────────────────────
-export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas, veiculos, empresas, materiais, fretesFretas = [], adminsFrete = [] }) {
+export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas, veiculos, empresas, materiais, fretesFretas = [], adminsFrete = [], caminhoes = [], motoristasCaminhao = [] }) {
     const { toast, showToast } = useToast();
     const isEdit = modal?.mode === 'edit';
     const rom = modal?.data;
@@ -31,7 +31,9 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
         motorista_id: '',
         vincularMotorista: true,
         veiculo_id: '',
-        empresa: '',
+        veiculo_caminhao_id: '',
+        empresas: [],
+        frete_tabela_id: '',
         data_saida: new Date().toISOString().split('T')[0],
         data_chegada: '',
         destino: '',
@@ -47,9 +49,26 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
     });
 
     const [form, setForm] = useState(emptyForm());
+    const caminhaoSel = form.veiculo_caminhao_id ? caminhoes.find(c => String(c.id) === String(form.veiculo_caminhao_id)) : null;
+    const placaValor = form.veiculo_caminhao_id ? `cam:${form.veiculo_caminhao_id}` : (form.veiculo_id ? `car:${form.veiculo_id}` : '');
+    const trocarPlaca = (v) => setForm(f => (v.startsWith('cam:')
+        ? { ...f, veiculo_caminhao_id: v.slice(4), veiculo_id: '' }
+        : { ...f, veiculo_id: v.startsWith('car:') ? v.slice(4) : '', veiculo_caminhao_id: '' }));
+    // motoristas: carreteiros + motoristas de caminhão (sem repetir)
+    const motoristasTodos = useMemo(() => {
+        const ids = new Set(); const lista = [];
+        [...(motoristas || []).map(m => ({ ...m, _cam: false })), ...(motoristasCaminhao || []).map(m => ({ ...m, _cam: true }))]
+            .forEach(m => { if (!ids.has(m.id)) { ids.add(m.id); lista.push(m); } });
+        return lista.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }, [motoristas, motoristasCaminhao]);
     const [pedidos, setPedidos] = useState([]);
     const [paradas, setParadas] = useState([]); // cidades adicionais além do destino principal
     const [saving, setSaving] = useState(false);
+    const [tabelaCidades, setTabelaCidades] = useState([]);
+
+    useEffect(() => {
+        fetchFretesTabelaCidades().then(setTabelaCidades).catch(() => setTabelaCidades([]));
+    }, []);
 
     useEffect(() => {
         if (isEdit && rom) {
@@ -58,7 +77,9 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                 motorista_id:         rom.motorista_id || '',
                 vincularMotorista:    !!rom.motorista_id,
                 veiculo_id:           rom.veiculo_id || '',
-                empresa:              rom.empresa || '',
+                veiculo_caminhao_id:  rom.veiculo_caminhao_id ? String(rom.veiculo_caminhao_id) : '',
+                empresas:             empresasDoRomaneio(rom),
+                frete_tabela_id:      rom.frete_tabela_id || '',
                 data_saida:           rom.data_saida || '',
                 data_chegada:         rom.data_chegada || '',
                 destino:              rom.destino || '',
@@ -117,7 +138,7 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
 
     const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-    const addPedido = () => setPedidos(p => [...p, { ...EMPTY_PEDIDO_CARRETAS(), empresa: form.empresa || '', _novo: true }]);
+    const addPedido = () => setPedidos(p => [...p, { ...EMPTY_PEDIDO_CARRETAS(), empresa: form.empresas.length === 1 ? form.empresas[0] : '', _novo: true }]);
     const updatePedido = (idx, patch) => setPedidos(p => p.map((pd, i) => i === idx ? { ...pd, ...patch } : pd));
     const removePedido = (idx) => setPedidos(p => p.filter((_, i) => i !== idx));
 
@@ -132,7 +153,7 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
         let frete = fretePorPedido;
         if (form.tipo_calculo_frete === 'percentual_fixo') {
             frete = valorCarga * (Number(form.percentual_frete_fixo || 0) / 100);
-        } else if (form.tipo_calculo_frete === 'valor_fixo') {
+        } else if (form.tipo_calculo_frete === 'valor_fixo' || form.tipo_calculo_frete === 'tabela_cidade') {
             frete = Number(form.valor_frete || 0);
         }
         return { valorCarga, frete, fretePorPedido, pesoItens };
@@ -146,6 +167,12 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
         if (form.tipo_calculo_frete === 'valor_fixo') {
             if (!(Number(form.valor_frete) > 0)) { showToast('Informe o valor fixo do frete', 'error'); return; }
             if (!form.frete_fixo_responsavel.trim()) { showToast('Informe quem combinou o valor fixo com o transporte', 'error'); return; }
+        }
+        if (form.tipo_calculo_frete === 'tabela_cidade' && !(Number(form.valor_frete) > 0)) {
+            showToast('Escolha a cidade na tabela de frete', 'error'); return;
+        }
+        if (form.empresas.length > 1 && pedidos.some(p => !p.empresa)) {
+            showToast('Com mais de uma empresa, informe a empresa de cada pedido (o frete é calculado por pedido/empresa)', 'error'); return;
         }
         setSaving(true);
         try {
@@ -204,8 +231,18 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                 // undefined seria removido do payload logo abaixo e o motorista_id
                 // antigo continuaria salvo no banco, mesmo aparecendo desmarcado na tela.
                 motorista_id:        form.vincularMotorista === false ? null : (form.motorista_id || undefined),
-                veiculo_id:          form.veiculo_id   || undefined,
-                empresa:             form.empresa       || undefined,
+                // Placa de caminhão: grava nas colunas do caminhão e limpa a carreta (e vice-versa).
+                // O frete desses romaneios conta na DRE de Caminhões, não na de Carretas.
+                veiculo_id:          form.veiculo_caminhao_id ? null : (form.veiculo_id || undefined),
+                veiculo_caminhao_id: form.veiculo_caminhao_id ? Number(form.veiculo_caminhao_id) : null,
+                placa_caminhao:      form.veiculo_caminhao_id ? (caminhaoSel?.placa || null) : null,
+                modelo_caminhao:     form.veiculo_caminhao_id ? (caminhaoSel?.modelo || null) : null,
+                empresa:             form.empresas.join(', ') || undefined,
+                empresas:            form.empresas,
+                frete_tabela_id:     form.tipo_calculo_frete === 'tabela_cidade' ? (form.frete_tabela_id || null) : null,
+                frete_tabela_ref:    form.tipo_calculo_frete === 'tabela_cidade'
+                    ? (() => { const t = tabelaCidades.find(x => x.id === form.frete_tabela_id); return t ? `${t.cidade} — ${t.veiculo_tipo === 'carreta' ? 'Carreta' : 'Caminhão'}${t.km_ida_volta ? ` — ${t.km_ida_volta} km ida e volta` : ''}` : null; })()
+                    : null,
                 numero_nf:           form.numero_nf     || undefined,
                 numero_pedido:       form.numero_pedido || undefined,
                 valor_carga:         valorCargaFinal,
@@ -262,11 +299,17 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                             </Field>
                         )}
                         <Field label="Placa do Veículo" required>
-                            <PrettySelect value={form.veiculo_id} onChange={e => set('veiculo_id', e.target.value)}
+                            <PrettySelect value={placaValor} onChange={e => trocarPlaca(e.target.value)}
                                 className={inputCls} style={inputStyle}>
                                 <option value="">Selecione a placa...</option>
-                                {veiculos.map(v => <option key={v.id} value={v.id}>{v.placa} — {v.modelo}</option>)}
+                                {veiculos.map(v => <option key={`car:${v.id}`} value={`car:${v.id}`}>{v.placa} — {v.modelo} · Carreta</option>)}
+                                {caminhoes.map(v => <option key={`cam:${v.id}`} value={`cam:${v.id}`}>{v.placa} — {v.modelo || 'Caminhão'} · Caminhão</option>)}
                             </PrettySelect>
+                            {form.veiculo_caminhao_id && (
+                                <p className="text-xs mt-1.5 px-2 py-1 rounded-lg" style={{ backgroundColor: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}>
+                                    🚚 Placa de CAMINHÃO: o frete deste romaneio entra na DRE de Caminhões (não na de Carretas).
+                                </p>
+                            )}
                         </Field>
                         <Field label="Motorista">
                             <div className="flex items-center gap-2 mb-2">
@@ -289,7 +332,7 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                                 <PrettySelect value={form.motorista_id} onChange={e => set('motorista_id', e.target.value)}
                                     className={inputCls} style={inputStyle}>
                                     <option value="">Selecione o motorista...</option>
-                                    {motoristas.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                                    {motoristasTodos.map(m => <option key={m.id} value={m.id}>{m.name}{m._cam ? ' · caminhão' : ''}</option>)}
                                 </PrettySelect>
                             )}
                         </Field>
@@ -300,11 +343,20 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                                 fretes={fretesFretas}
                             />
                         </Field>
-                        <Field label="Empresa">
-                            <PrettySelect value={form.empresa} onChange={e => set('empresa', e.target.value)}
+                        <Field label="Empresas responsáveis">
+                            <div className="flex flex-wrap gap-1.5 mb-2">
+                                {form.empresas.length === 0 && <span className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>Nenhuma selecionada</span>}
+                                {form.empresas.map(nome => (
+                                    <span key={nome} className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}>
+                                        {nome}
+                                        <button type="button" onClick={() => set('empresas', form.empresas.filter(x => x !== nome))} title="Remover"><Icon name="X" size={11} color="#1D4ED8" /></button>
+                                    </span>
+                                ))}
+                            </div>
+                            <PrettySelect value="" onChange={e => { const v = e.target.value; if (v && !form.empresas.includes(v)) set('empresas', [...form.empresas, v]); }}
                                 className={inputCls} style={inputStyle}>
-                                <option value="">Selecione...</option>
-                                {empresas.map(e => <option key={e.id} value={e.nome}>{e.nome}</option>)}
+                                <option value="">{form.empresas.length ? 'Adicionar outra empresa...' : 'Selecione...'}</option>
+                                {empresas.filter(e => !form.empresas.includes(e.nome)).map(e => <option key={e.id} value={e.nome}>{e.nome}</option>)}
                             </PrettySelect>
                         </Field>
                         <Field label="Data de Saída">
@@ -373,6 +425,32 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                         </div>
                     )}
 
+                    {form.tipo_calculo_frete === 'tabela_cidade' && (
+                        <div className="mt-3">
+                            <Field label="Cidade na tabela de frete">
+                                <PrettySelect value={form.frete_tabela_id}
+                                    onChange={e => {
+                                        const t = tabelaCidades.find(x => x.id === e.target.value);
+                                        setForm(f => ({ ...f, frete_tabela_id: e.target.value, valor_frete: t ? String(t.valor_final) : '' }));
+                                    }}
+                                    className={inputCls} style={inputStyle}>
+                                    <option value="">Selecione a cidade...</option>
+                                    {tabelaCidades.map(t => (
+                                        <option key={t.id} value={t.id}>
+                                            [{t.veiculo_tipo === 'carreta' ? 'Carreta' : 'Caminhão'}]{t.empresa ? ` ${t.empresa} —` : ''} {t.cidade}{t.km_ida_volta ? ` · ${t.km_ida_volta} km` : ''} · {BRL(t.valor_final)}
+                                        </option>
+                                    ))}
+                                </PrettySelect>
+                            </Field>
+                            {tabelaCidades.length === 0 && (
+                                <p className="text-xs mt-1" style={{ color: '#B45309' }}>Nenhuma cidade cadastrada — cadastre em Fretes → Tabela por empresa / veículo.</p>
+                            )}
+                            {form.destino && !form.frete_tabela_id && tabelaCidades.some(t => t.cidade.toLowerCase() === form.destino.toLowerCase()) && (
+                                <p className="text-xs mt-1" style={{ color: '#1D4ED8' }}>Há frete cadastrado para "{form.destino}" na tabela — selecione acima.</p>
+                            )}
+                        </div>
+                    )}
+
                     <div className="mt-3 p-3 rounded-xl bg-purple-600 text-white flex items-center justify-between flex-wrap gap-2">
                         <div>
                             <span className="text-sm font-medium block">Valor da carga: {BRL(totaisPedidos.valorCarga)}</span>
@@ -426,7 +504,8 @@ export default function RomaneioFormModal({ modal, onClose, onSaved, motoristas,
                     ) : (
                         <div className="space-y-3">
                             {pedidos.map((pedido, idx) => (
-                                <PedidoCardCarretas key={pedido._key || idx} pedido={pedido} index={idx} materiais={materiais} empresas={empresas}
+                                <PedidoCardCarretas key={pedido._key || idx} pedido={pedido} index={idx} materiais={materiais}
+                                    empresas={form.empresas.length ? empresas.filter(e => form.empresas.includes(e.nome) || e.nome === pedido.empresa) : empresas}
                                     onUpdate={updatePedido} onRemove={removePedido}
                                     defaultAberto={pedido._novo} />
                             ))}

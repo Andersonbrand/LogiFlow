@@ -25,6 +25,7 @@ const paths = {
     DespesasCaminhoes:      '/despesas-caminhoes',
     DespesasAdmTransporte:  '/despesas-adm-transporte',
     EntregasAcessorios:     '/entregas-acessorios',
+    EntregasGbi:            '/entregas-gbi',
 
     // por papel
     Motorista:              '/motorista',

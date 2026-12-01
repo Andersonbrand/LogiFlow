@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { comoRomaneioCaminhao } from 'utils/romaneioCaminhaoCarretas';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ROMANEIOS DE CARRETA
@@ -67,6 +68,24 @@ export async function nextRomaneioNumero() {
     const nums = (todosCarretas || []).map(r => parseNum(r.numero)).filter(n => n > 0);
     const maxN = nums.length > 0 ? Math.max(...nums) : 0;
     return `ROM-${String(maxN + 1).padStart(3, '0')}`;
+}
+
+/**
+ * Romaneios de CARRETAS lançados com placa de CAMINHÃO e (exceto cancelados — mesma regra da DRE de Carretas), no formato dos romaneios de
+ * caminhão — para somar o frete na DRE/relatórios de Caminhões (e não na de Carretas).
+ */
+export async function fetchRomaneiosCarretasCaminhao({ dataInicio, dataFim } = {}) {
+    let q = supabase
+        .from('carretas_romaneios')
+        .select(`*, motorista:motorista_id(id, name),
+            pedidos:carretas_romaneio_pedidos(id, numero_pedido, cidade_destino, valor_pedido, categoria_frete, categorias_extra, percentual_frete, frete_calculado, empresa, nome_cliente, nome_vendedor, observacao)`)
+        .not('veiculo_caminhao_id', 'is', null)
+        .neq('status', 'Cancelado');
+    if (dataInicio) q = q.gte('data_saida', dataInicio);
+    if (dataFim)    q = q.lte('data_saida', dataFim);
+    const { data, error } = await q;
+    if (error) { console.warn('[romaneios] caminhões em carretas:', error.message); return []; } // coluna ainda não migrada → ignora
+    return (data || []).map(comoRomaneioCaminhao);
 }
 
 export async function fetchRomaneios(filters = {}) {

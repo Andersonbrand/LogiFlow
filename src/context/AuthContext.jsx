@@ -140,6 +140,7 @@ export function AuthProvider({ children }) {
     };
 
     const isAdmin      = () => profile?.role === 'admin';
+    const isDev        = () => profile?.is_dev === true; // desenvolvedor: admin + acesso ao sistema/manutenção
     const isOperador   = () => profile?.role === 'operador';
     // Motoristas terceirizados NÃO têm acesso ao sistema — apenas para controle interno
     const isTerceiro   = () => profile?.is_terceiro === true;
@@ -170,7 +171,7 @@ export function AuthProvider({ children }) {
         <AuthContext.Provider value={{
             user, profile, loading,
             signIn, signUp, signOut, sendPasswordReset,
-            isAdmin, isOperador, isMotorista, isCarreteiro, isTerceiro, hasRole, can,
+            isAdmin, isDev, isOperador, isMotorista, isCarreteiro, isTerceiro, hasRole, can,
         }}>
             {children}
         </AuthContext.Provider>

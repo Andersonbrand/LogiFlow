@@ -19,6 +19,7 @@ import TabViagens from './components/TabViagens';
 import TabAbastecimentos from './components/TabAbastecimentos';
 import TabChecklist from './components/TabChecklist';
 import TabBonificacoes from './components/TabBonificacoes';
+import ManutencoesMotorista from 'components/ManutencoesMotorista';
 import ModalAbast from './components/ModalAbast';
 import ModalCheck from './components/ModalCheck';
 import { useMotoristaDados, useMotoristaAbastecimento, useMotoristaChecklist, useExportMotorista } from './hooks';
@@ -77,6 +78,7 @@ export default function MotoristaDashboard() {
         { id: 'abastecimentos', label: 'Abastecimentos', icon: 'Fuel' },
         { id: 'checklist',      label: 'Checklist',      icon: 'ClipboardCheck' },
         { id: 'bonificacoes',   label: 'Bonificações',   icon: 'DollarSign' },
+        { id: 'manutencoes',    label: 'Manutenções',    icon: 'Wrench' },
     ];
     const tabAtual = TABS.find(t => t.id === tab);
     const { setPageTabs } = usePageTabs();
@@ -97,7 +99,7 @@ export default function MotoristaDashboard() {
                     <div className="flex">
 
                         {/* ── Sidebar desktop ── */}
-                        <aside className="hidden lg:flex flex-col flex-shrink-0 sticky top-[60px] h-[calc(100vh-60px)] overflow-y-auto border-r"
+                        <aside className="hidden lg:flex flex-col flex-shrink-0 sticky below-nav-sticky overflow-y-auto border-r"
                             style={{ width: 210, borderColor: 'var(--color-border)', backgroundColor: 'var(--color-card)' }}>
                             <nav className="flex flex-col gap-1 p-3">
                                 <div className="px-3 py-3 mb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
@@ -256,6 +258,11 @@ export default function MotoristaDashboard() {
                     setFiltroPlaca={setFiltroPlaca}
                     veiculos={veiculos}
                 />
+                                    )}
+
+                                    {/* Manutenções */}
+                                    {tab === 'manutencoes' && (
+                                        <ManutencoesMotorista userId={user?.id || profile?.id} origem="caminhao" veiculos={veiculos} />
                                     )}
 
                                     {/* Bonificações */}

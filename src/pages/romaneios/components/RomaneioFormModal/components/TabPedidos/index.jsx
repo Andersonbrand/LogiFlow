@@ -3,12 +3,13 @@ import React from 'react';
 import { AppIcon as Icon, PrettySelect } from 'components';
 import { calcularFretePedidoMulti, getCategoriaConfig, fmtPct, FRETE_CATEGORIAS } from 'config/freteConfig';
 
+import { nomeCanonicoEmpresa } from 'utils/empresasDre';
 import { n, brl } from '../../utils/helpers';
 
 export const EMPRESAS = [
     { value: 'Comercial Araguaia', label: 'Comercial Araguaia', color: '#1E3A5F', bg: '#DBEAFE' },
     { value: 'Aços Confiance',     label: 'Aços Confiance',     color: '#065F46', bg: '#D1FAE5' },
-    { value: 'Confiance',          label: 'Confiance',          color: '#92400E', bg: '#FEF3C7' },
+    { value: 'Confiance Industria', label: 'Confiance Industria', color: '#92400E', bg: '#FEF3C7' },
 ];
 
 // ─── tab === 'pedidos' ───
@@ -51,7 +52,7 @@ export default function TabPedidos({ addCategoriaExtra, addItemToPedido, addPedi
                                                         {pedido.numero_pedido ? `Pedido ${pedido.numero_pedido}` : `Pedido ${pIdx + 1}`}
                                                     </span>
                                                     {(() => {
-                                                        const emp = EMPRESAS.find(e => e.value === pedido.empresa);
+                                                        const emp = EMPRESAS.find(e => e.value === nomeCanonicoEmpresa(pedido.empresa));
                                                         return emp ? (
                                                             <span className="text-xs px-2 py-0.5 rounded-full font-caption font-semibold"
                                                                 style={{ backgroundColor: emp.bg, color: emp.color }}>
@@ -137,9 +138,9 @@ export default function TabPedidos({ addCategoriaExtra, addItemToPedido, addPedi
                                                                     onClick={() => updatePedidoField(pIdx, 'empresa', emp.value)}
                                                                     className="w-full py-2.5 rounded-lg text-xs font-semibold font-caption border-2 transition-all text-center"
                                                                     style={{
-                                                                        borderColor: pedido.empresa === emp.value ? emp.color : '#E5E7EB',
-                                                                        backgroundColor: pedido.empresa === emp.value ? emp.bg : 'white',
-                                                                        color: pedido.empresa === emp.value ? emp.color : '#9CA3AF',
+                                                                        borderColor: nomeCanonicoEmpresa(pedido.empresa) === emp.value ? emp.color : '#E5E7EB',
+                                                                        backgroundColor: nomeCanonicoEmpresa(pedido.empresa) === emp.value ? emp.bg : 'white',
+                                                                        color: nomeCanonicoEmpresa(pedido.empresa) === emp.value ? emp.color : '#9CA3AF',
                                                                         minHeight: '44px',
                                                                     }}>
                                                                     {emp.label}

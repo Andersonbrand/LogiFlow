@@ -16,7 +16,7 @@ export function useCollapsible(defaultOpen = true) {
 
 export function CollapseChevron({ open, color = 'currentColor', size = 16 }) {
     return (
-        <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0" title={open ? 'Recolher' : 'Expandir'}>
+        <span className="lf-collapse-chevron w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0" title={open ? 'Recolher' : 'Expandir'}>
             <Icon name={open ? 'ChevronUp' : 'ChevronDown'} size={size} color={color} />
         </span>
     );

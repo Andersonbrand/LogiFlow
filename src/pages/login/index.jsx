@@ -4,6 +4,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { AppIcon as Icon } from 'components';
 import { useAuth } from 'context/AuthContext';
+import { diagnosticarErro } from 'utils/friendlyError';
+import { fetchManutencaoSistema, verificarBloqueioLogin } from 'services/manutencaoSistemaService';
+import { supabase } from 'services/supabaseClient';
+import TelaManutencao from 'components/AcessoGate/TelaManutencao';
 
 import BrandPanel from './components/BrandPanel';
 
@@ -28,8 +32,12 @@ const MSGS_ERRO = {
     'Error sending recovery email': 'Não foi possível enviar o e-mail agora. Se o problema persistir, avise o suporte (configuração de envio de e-mail pendente).',
 };
 
-function translateError(msg) {
-    return MSGS_ERRO[msg] || msg;
+/** Devolve { msg, codigo, tecnico } — mensagens conhecidas do Supabase Auth ou diagnóstico de rede/servidor. */
+function translateError(err) {
+    const bruto = typeof err === 'string' ? err : (err?.message || '');
+    if (MSGS_ERRO[bruto]) return { msg: MSGS_ERRO[bruto] };
+    const d = diagnosticarErro(err);
+    return { msg: d.mensagem, codigo: d.codigo, tecnico: d.tecnico };
 }
 
 /* ── Indicador de força de senha ───────────── */
@@ -72,6 +80,7 @@ function Field({ label, name, type = 'text', value, onChange, placeholder, requi
                 {hint}
             </div>
             <div className="relative">
+                {isPass && <style>{'input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none}'}</style>}
                 <input
                     name={name}
                     type={isPass && show ? 'text' : type}
@@ -86,9 +95,11 @@ function Field({ label, name, type = 'text', value, onChange, placeholder, requi
                     onBlur={e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.backgroundColor = '#F8FAFC'; }}
                 />
                 {isPass && (
-                    <button type="button" tabIndex={-1}
-                        onClick={() => setShow(s => !s)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                    <button type="button" tabIndex={-1} aria-pressed={show} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
+                        onPointerDown={e => { e.preventDefault(); setShow(s => !s); }}
+                        onClick={e => e.preventDefault()}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShow(s => !s); } }}
+                        className="absolute right-0 top-0 z-10 w-11 h-11 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors">
                         <Icon name={show ? 'EyeOff' : 'Eye'} size={16} color="currentColor" />
                     </button>
                 )}
@@ -108,12 +119,25 @@ function Spinner() {
     );
 }
 
-function ErrorBox({ msg }) {
+function ErrorBox({ msg, info }) {
+    const [copiado, setCopiado] = useState(false);
+    const copiar = async () => {
+        const texto = `LogiFlow — erro de acesso\nCódigo: ${info.codigo}\nHora: ${info.hora}\nDetalhe técnico: ${info.tecnico}\nNavegador: ${navigator.userAgent}`;
+        try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* sem permissão de área de transferência */ }
+    };
     return (
         <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl text-sm"
             style={{ backgroundColor: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA' }}>
-            <Icon name="AlertCircle" size={15} color="#DC2626" />
-            <span>{msg}</span>
+            <span className="mt-0.5 flex-shrink-0"><Icon name="AlertCircle" size={15} color="#DC2626" /></span>
+            <div className="min-w-0">
+                <p>{msg}</p>
+                {info?.codigo && (
+                    <p className="mt-1.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-1" style={{ color: '#B91C1C' }}>
+                        <span>Código: <strong className="font-mono">{info.codigo}</strong> · {info.hora}</span>
+                        <button type="button" onClick={copiar} className="underline font-semibold">{copiado ? 'Copiado!' : 'Copiar detalhes para o suporte'}</button>
+                    </p>
+                )}
+            </div>
         </div>
     );
 }
@@ -158,6 +182,10 @@ export default function Login() {
     const [mode, setMode] = useState('login');
     const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
     const [error, setError] = useState('');
+    const [errorInfo, setErrorInfo] = useState(null);
+    const [telaManutencao, setTelaManutencao] = useState(null); // dados da manutenção quando o login é barrado
+    const [motivoSaida] = useState(() => { try { const m = sessionStorage.getItem('logiflow:motivo-saida'); if (m) sessionStorage.removeItem('logiflow:motivo-saida'); return m; } catch { return null; } });
+    const mostrarErro = (err) => { const r = translateError(err); setError(r.msg); setErrorInfo(r.codigo ? { ...r, hora: new Date().toLocaleString('pt-BR') } : null); };
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
     const [registeredEmail, setRegisteredEmail] = useState('');
@@ -169,12 +197,12 @@ export default function Login() {
         }
     }, []);
 
-    const change = (e) => { setForm(p => ({ ...p, [e.target.name]: e.target.value })); setError(''); };
-    const goTo = (m) => { setMode(m); setError(''); setSuccess(''); };
+    const change = (e) => { setForm(p => ({ ...p, [e.target.name]: e.target.value })); setError(''); setErrorInfo(null); };
+    const goTo = (m) => { setMode(m); setError(''); setErrorInfo(null); setSuccess(''); };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError(''); setSuccess('');
+        setError(''); setErrorInfo(null); setSuccess('');
 
         if (mode === 'register') {
             if (form.name.trim().length < 2) { setError('Informe seu nome completo.'); return; }
@@ -185,7 +213,21 @@ export default function Login() {
         setLoading(true);
         try {
             if (mode === 'login') {
-                await signIn(form.email, form.password);
+                // Estado da manutenção sempre fresco no clique (falha de leitura = não bloqueia)
+                // 1) Pré-checagem SEM autenticar: manutenção ativa + e-mail que não é do desenvolvedor → só o aviso
+                const pre = await verificarBloqueioLogin(form.email);
+                if (pre?.bloqueado) { setTelaManutencao(pre); return; }
+                // 2) Fallback (RPC ausente): autentica, confere is_dev e desloga se necessário
+                const manut = pre ? null : await fetchManutencaoSistema().catch(() => null);
+                const dados = await signIn(form.email, form.password);
+                if (manut?.ativo) {
+                    const { data: perfil } = await supabase.from('user_profiles').select('is_dev').eq('id', dados?.user?.id).maybeSingle();
+                    if (perfil?.is_dev !== true) {
+                        await supabase.auth.signOut();
+                        setTelaManutencao(manut);
+                        return;
+                    }
+                }
                 navigate('/');
 
             } else if (mode === 'register') {
@@ -203,7 +245,7 @@ export default function Login() {
             }
 
         } catch (err) {
-            setError(translateError(err.message));
+            mostrarErro(err);
         } finally {
             setLoading(false);
         }
@@ -216,11 +258,12 @@ export default function Login() {
             await sendPasswordReset(registeredEmail);
             setSuccess('E-mail reenviado! Verifique sua caixa de entrada e também o spam.');
         } catch (err) {
-            setError(translateError(err.message));
+            mostrarErro(err);
         } finally {
             setLoading(false);
         }
     };
+
 
     /* ── Tela: aguardando verificação de e-mail ── */
     if (mode === 'verify') {
@@ -243,7 +286,7 @@ export default function Login() {
                         Verifique também sua pasta de <strong>spam</strong>.
                     </p>
 
-                    {error && <ErrorBox msg={error} />}
+                    {error && <ErrorBox msg={error} info={errorInfo} />}
                     {success && <SuccessBox msg={success} />}
 
                     <button onClick={handleResend} disabled={loading}
@@ -301,6 +344,10 @@ export default function Login() {
     /* ── Formulário principal (login / register / forgot) ── */
     return (
         <div className="min-h-screen grid lg:grid-cols-2" style={{ backgroundColor: '#F8FAFC' }}>
+            {telaManutencao && (
+                <TelaManutencao overlay manutencao={telaManutencao} labelSair="Voltar ao login"
+                    onSair={() => { setTelaManutencao(null); setForm(f => ({ ...f, password: '' })); }} />
+            )}
             <BrandPanel />
 
             {/* Painel direito */}
@@ -333,6 +380,13 @@ export default function Login() {
 
                     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
+                        {mode === 'login' && !error && motivoSaida && (
+                            <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl text-sm" style={{ backgroundColor: '#EFF6FF', color: '#1E40AF', border: '1px solid #BFDBFE' }}>
+                                <span className="mt-0.5 flex-shrink-0"><Icon name="Clock" size={15} color="#2563EB" /></span>
+                                <span>{motivoSaida}</span>
+                            </div>
+                        )}
+
                         {mode === 'register' && (
                             <Field label="Nome completo" name="name" value={form.name}
                                 onChange={change} placeholder="Seu nome completo" required />
@@ -363,7 +417,7 @@ export default function Login() {
                                 placeholder="Repita a senha" required />
                         )}
 
-                        {error && <ErrorBox msg={error} />}
+                        {error && <ErrorBox msg={error} info={errorInfo} />}
 
                         <button type="submit" disabled={loading}
                             className="w-full h-12 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 transition-all disabled:opacity-60 mt-1"

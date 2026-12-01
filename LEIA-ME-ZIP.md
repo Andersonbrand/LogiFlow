@@ -8,3 +8,7 @@
 Pontos para testar com atenção (dados reais): telas de Despesas de Carretas, Caminhões e Administrativas (agora usam o mesmo
 componente), Volume, Relatórios, painel do Carreteiro/Motorista/Mecânico, criação de Romaneio, Backup no painel Admin.
 Se algo quebrar, me mande o erro do console (F12) e o nome da tela.
+
+
+---
+Versão de 30/11/2026: veja `docs/MELHORIAS_2026-11-30.md` (limpeza, desempenho, testes e o que fazer antes de entregar: trocar chaves e o e-mail do desenvolvedor).

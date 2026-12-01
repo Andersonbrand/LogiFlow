@@ -9,7 +9,7 @@ export function useRelatoriosPeriodoDre({ dreMesFim, dreMesInicio, romaneios }) 
         return new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10);
     }, [dreMesFim]);
     const romFinalizadosDre = useMemo(() =>
-        romaneios.filter(r => r.status === 'Finalizado' && r.saida && r.saida.slice(0, 10) >= dreInicioISO && r.saida.slice(0, 10) <= dreFimISO),
+        romaneios.filter(r => (r.status === 'Finalizado' || r._origemCarretas) && r.saida && r.saida.slice(0, 10) >= dreInicioISO && r.saida.slice(0, 10) <= dreFimISO),
         [romaneios, dreInicioISO, dreFimISO]);
 
     return { dreInicioISO, dreFimISO, romFinalizadosDre };

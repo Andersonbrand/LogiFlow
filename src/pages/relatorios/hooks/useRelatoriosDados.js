@@ -1,8 +1,8 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { fetchRomaneios } from 'services/romaneio';
 import { fetchVehicles } from 'services/vehicleService';
 import { fetchDespesasCaminhoes } from 'services/despesas/caminhoesDespesas';
-import { fetchMotoristasCaminhao, fetchDiarias, fetchAbastecimentos } from 'services/carretas';
+import { fetchMotoristasCaminhao, fetchDiarias, fetchAbastecimentos, fetchRomaneiosCarretasCaminhao } from 'services/carretas';
 import { fetchDadosMargemFrete } from 'services/custosFrotaService';
 import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
 import { mesAtualLocal } from '../utils/helpers';
@@ -16,6 +16,8 @@ const [romaneios, setRomaneios] = useState([]);
     const [abastecimentosCaminhao, setAbastecimentosCaminhao] = useState([]);
     const [dadosMargemCaminhao, setDadosMargemCaminhao] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [dreCarregando, setDreCarregando] = useState(false);
+    const idsCaminhaoRef = useRef([]);
     // Período padrão = mês (atual). Só muda quando o usuário escolhe outro mês ou um atalho (7d/30d/90d/1 ano).
     const [periodo, setPeriodo] = useState('mes'); // 'mes' | '7' | '30' | '90' | '365'
     const [mesRef, setMesRef] = useState(() => mesAtualLocal());
@@ -28,18 +30,15 @@ const [romaneios, setRomaneios] = useState([]);
     const load = useCallback(async () => {
         try {
             setLoading(true);
-            const [rom, veh, desp, motorCaminhao] = await Promise.all([
+            const [rom, veh, desp, motorCaminhao, romCarCam] = await Promise.all([
                 fetchRomaneios(), fetchVehicles(), fetchDespesasCaminhoes(), fetchMotoristasCaminhao(),
+                fetchRomaneiosCarretasCaminhao().catch(() => []),
             ]);
-            setRomaneios(rom); setVehicles(veh); setDespesasCaminhoes(desp);
-            fetchDadosMargemFrete('caminhao').then(setDadosMargemCaminhao).catch(() => setDadosMargemCaminhao(null));
-            // Busca diárias avulsas lançadas por motoristas de caminhão
-            // (excluindo carreteiros para não duplicar a DRE)
+            // romaneios de caminhão lançados em Carretas também compõem a DRE/relatórios de Caminhões
+            setRomaneios([...(rom || []), ...(romCarCam || [])]); setVehicles(veh); setDespesasCaminhoes(desp);
+            // Diárias avulsas e dados de margem (custo de rodagem) só são buscados ao clicar em "Gerar DRE"
             const idsCaminhao = (motorCaminhao || []).map(m => m.id);
-            const diavs = idsCaminhao.length > 0
-                ? await fetchDiarias({ motoristasIds: idsCaminhao })
-                : [];
-            setDiariasAvulsasCaminhao(diavs);
+            idsCaminhaoRef.current = idsCaminhao;
             // Custo real de combustível: vem dos registros de abastecimento feitos
             // por cada motorista de caminhão (cadastro de motorista), não da previsão
             // de consumo lançada dentro do romaneio.
@@ -50,16 +49,30 @@ const [romaneios, setRomaneios] = useState([]);
         finally { setLoading(false); }
     }, []); // eslint-disable-line
 
+    /** Busca só o que a DRE de Caminhões precisa e a tela ainda não tem (acionado pelo botão "Gerar DRE"). */
+    const carregarDadosDre = useCallback(async () => {
+        setDreCarregando(true);
+        try {
+            const ids = idsCaminhaoRef.current;
+            const [margem, diavs] = await Promise.all([
+                fetchDadosMargemFrete('caminhao').catch(() => null),
+                ids.length > 0 ? fetchDiarias({ motoristasIds: ids }) : Promise.resolve([]),
+            ]);
+            setDadosMargemCaminhao(margem);
+            setDiariasAvulsasCaminhao(diavs || []);
+        } finally { setDreCarregando(false); }
+    }, []);
+
     useEffect(() => { load(); }, [load]);
     useRecarregarAoVoltar(load);
 
     // Recarrega romaneios ao trocar empresa ou mês na aba Por Empresa
     useEffect(() => {
         if (tab !== 'empresas') return;
-        fetchRomaneios()
-            .then(setRomaneios)
+        Promise.all([fetchRomaneios(), fetchRomaneiosCarretasCaminhao().catch(() => [])])
+            .then(([a, b]) => setRomaneios([...(a || []), ...(b || [])]))
             .catch(err => showToast('Erro ao atualizar: ' + err.message, 'error'));
     }, [tab, empresaFiltro, mesFiltro]);
 
-    return { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro };
+    return { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro };
 }

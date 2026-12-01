@@ -1,3 +1,4 @@
+import { nomeCanonicoEmpresa } from 'utils/empresasDre';
 import React from 'react';
 
 import { AppIcon as Icon, PrettySelect } from 'components';
@@ -75,8 +76,8 @@ export default function TabPedidos({ addCategoriaExtra, addItem, addPedido, busc
                                                 </div>
                                                 <div>
                                                     <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Empresa</label>
-                                                    <PrettySelect value={ped.empresa} onChange={e => updPedido(pIdx, { empresa: e.target.value })} className={inputCls} style={inputStyle}>
-                                                        {['Comercial Araguaia', 'Aços Confiance', 'Confiance'].map(e => <option key={e} value={e}>{e}</option>)}
+                                                    <PrettySelect value={nomeCanonicoEmpresa(ped.empresa)} onChange={e => updPedido(pIdx, { empresa: e.target.value })} className={inputCls} style={inputStyle}>
+                                                        {['Comercial Araguaia', 'Aços Confiance', 'Confiance Industria'].map(e => <option key={e} value={e}>{e}</option>)}
                                                     </PrettySelect>
                                                 </div>
                                                 <div>

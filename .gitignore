@@ -1,10 +1,12 @@
 .DS_Store
 node_modules
-.idea
-package-lock.json
-/build
-.vscode/
 .idea/
-vite.config.*s.*
+.vscode/
+dist/
+build/
+coverage/
+
+# Segredos — nunca versionar nem enviar em zip
 .env
-dist
+.env.*
+!.env.example
