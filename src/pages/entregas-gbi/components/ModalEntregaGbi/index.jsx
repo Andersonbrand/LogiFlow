@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ModalOverlay, ModalHeader, Field, AppIcon as Icon, Button, PrettySelect, SearchableSelect } from 'components';
-import { CATEGORIAS_GBI, STATUS_GBI, UNIDADES_GBI, calcularFreteGbi, detectarCategoriaGbi } from 'services/entregasGbiService';
+import { categoriasGbi, rotuloPctGbi, usePercentuaisGbi, STATUS_GBI, UNIDADES_GBI, calcularFreteGbi, detectarCategoriaGbi } from 'services/entregasGbiService';
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const inputStyle = { borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' };
@@ -51,7 +51,7 @@ function ItemGbiRow({ item, index, materiais, calc, onUpdate, onRemove }) {
             <div className="col-span-4 sm:col-span-2">
                 <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Frete sobre</label>
                 <PrettySelect value={item.categoria} onChange={e => onUpdate(index, { categoria: e.target.value, _manual: true })} className={inputCls} style={inputStyle}>
-                    {CATEGORIAS_GBI.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    {categoriasGbi().map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </PrettySelect>
             </div>
             <div className="col-span-8 sm:col-span-2">
@@ -71,7 +71,8 @@ function ItemGbiRow({ item, index, materiais, calc, onUpdate, onRemove }) {
 // ─── Card de pedido (mesmo padrão dos romaneios: cabeçalho recolhível + materiais) ─
 function PedidoCardGbi({ pedido, index, materiais, empresas, onUpdate, onRemove, podeRemover, defaultAberto }) {
     const [aberto, setAberto] = useState(defaultAberto);
-    const calc = useMemo(() => calcularFreteGbi(pedido.itens), [pedido.itens]);
+    const pctGbi = usePercentuaisGbi();
+    const calc = useMemo(() => calcularFreteGbi(pedido.itens), [pedido.itens, pctGbi]);
     const patch = p => onUpdate(index, p);
     const setItem = (i, p) => patch({ itens: pedido.itens.map((x, j) => (j === i ? { ...x, ...p } : x)) });
     const rmItem = i => patch({ itens: pedido.itens.length > 1 ? pedido.itens.filter((_, j) => j !== i) : [novoItem()] });
@@ -115,7 +116,7 @@ function PedidoCardGbi({ pedido, index, materiais, empresas, onUpdate, onRemove,
                     </div>
 
                     <div className="p-3 rounded-xl bg-purple-600 text-white flex items-center justify-between flex-wrap gap-2">
-                        <span className="text-xs sm:text-sm">Pedido: {BRL(calc.valorTotal)} · Cimento (5%) {BRL(calc.freteCimento)} · Demais (3%) {BRL(calc.freteOutros)}</span>
+                        <span className="text-xs sm:text-sm">Pedido: {BRL(calc.valorTotal)} · Cimento ({rotuloPctGbi('Cimento')}) {BRL(calc.freteCimento)} · Demais ({rotuloPctGbi('Outros')}) {BRL(calc.freteOutros)}</span>
                         <span className="text-base font-bold font-data">💰 {BRL(calc.freteTotal)} de frete</span>
                     </div>
 

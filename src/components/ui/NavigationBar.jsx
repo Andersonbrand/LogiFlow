@@ -9,7 +9,7 @@ import NotificationBell from 'components/ui/NotificationBell';
 
 const NAV_ITEMS = [
     { id: 'dashboard',    name: 'Dashboard',  path: '/',                         icon: 'LayoutDashboard', roles: ['admin','operador'] },
-    { id: 'entregas-gbi', name: 'Entregas GBI', path: '/entregas-gbi',         icon: 'PackageCheck',    roles: ['admin','operador'] },
+    { id: 'entregas-gbi', name: 'Entregas em Guanambi', path: '/entregas-gbi',         icon: 'PackageCheck',    roles: ['admin','operador'] },
     { id: 'romaneios',    name: 'Romaneios',  path: '/romaneios',                icon: 'FileText',        roles: ['admin','operador'] },
     { id: 'materiais',    name: 'Materiais',  path: '/material-catalog',         icon: 'Package',         roles: ['admin','operador'] },
     { id: 'veiculos',     name: 'Veículos',   path: '/vehicle-fleet-management', icon: 'Truck',           roles: ['admin','operador'] },

@@ -11,6 +11,7 @@ import { fetchRomaneios } from 'services/romaneio';
 import { fetchDespesasCaminhoes } from 'services/despesas/caminhoesDespesas';
 import { fetchMotoristasCaminhao, fetchDiarias, fetchAbastecimentos, fetchRomaneiosCarretasCaminhao } from 'services/carretas';
 import { fetchDadosMargemFrete } from 'services/custosFrotaService';
+import { fetchBonusCaminhaoDre } from 'services/bonificacaoService';
 import { calcularDreCarretas } from 'utils/dreCarretas';
 import { consolidarDreCaminhoes, extrasDreCaminhoes } from 'utils/dreCaminhoes';
 
@@ -32,10 +33,11 @@ export async function calcularDreGeral({ mesIni, mesFim, bonusConfig, captacaoCo
 
     const carretas = await calcularDreCarretas({ dataInicio, dataFim, periodoLabel, bonusConfig, captacaoConfig });
 
-    const [romBase, desp, motorCaminhao, todosAbast, dadosMargemCaminhao, romCarretasCam] = await Promise.all([
+    const [romBase, desp, motorCaminhao, todosAbast, dadosMargemCaminhao, romCarretasCam, bonusCaminhao] = await Promise.all([
         fetchRomaneios(), fetchDespesasCaminhoes(), fetchMotoristasCaminhao(),
         fetchAbastecimentos(), fetchDadosMargemFrete('caminhao').catch(() => null),
         fetchRomaneiosCarretasCaminhao({ dataInicio, dataFim }).catch(() => []),
+        fetchBonusCaminhaoDre({ dataInicio, dataFim }),
     ]);
     // inclui os romaneios de caminhão lançados pelo módulo de Carretas
     const rom = [...(romBase || []), ...(romCarretasCam || [])];
@@ -45,7 +47,7 @@ export async function calcularDreGeral({ mesIni, mesFim, bonusConfig, captacaoCo
     const abastecimentosCaminhao = (todosAbast || []).filter(a => setIds.has(a.motorista_id));
     const romFinalizadosDre = (rom || []).filter(r => (r.status === 'Finalizado' || r._origemCarretas) && r.saida && r.saida.slice(0, 10) >= dataInicio && r.saida.slice(0, 10) <= dataFim);
 
-    const args = { abastecimentosCaminhao, dadosMargemCaminhao, despesasCaminhoes: desp || [], diariasAvulsasCaminhao: diarias || [], dreFimISO: dataFim, dreInicioISO: dataInicio, romFinalizados: romFinalizadosDre, romFinalizadosDre };
+    const args = { abastecimentosCaminhao, bonusCaminhao: bonusCaminhao || [], dadosMargemCaminhao, despesasCaminhoes: desp || [], diariasAvulsasCaminhao: diarias || [], dreFimISO: dataFim, dreInicioISO: dataInicio, romFinalizados: romFinalizadosDre, romFinalizadosDre };
     const { dreMensal, dreTotais } = consolidarDreCaminhoes(args);
     const extras = extrasDreCaminhoes(args);
 
@@ -58,7 +60,8 @@ export function montarDreGeral({ periodoLabel, carretas: c, caminhoes: { dreTota
     const receita = recCar + recCam;
 
     const combCar = num(c.despesaCombustivel), combCam = num(k.custoCombustivel);
-    const bonus = num(c.bonusTotal);
+    const bonusCar = num(c.bonusTotal), bonusCam = num(k.custoBonus);
+    const bonus = bonusCar + bonusCam;
     const diariasCar = num(c.totalDiariasLancadas), diariasCam = num(k.custoMotorista);
     const pedagio = num(k.custoPedagio);
     const despCar = num(c.totalDespesasExtras), despCam = num(k.despesasCaminhoes);
@@ -86,7 +89,7 @@ export function montarDreGeral({ periodoLabel, carretas: c, caminhoes: { dreTota
     const somaEmpresas = porEmpresa.reduce((a, x) => a + x.valor, 0);
     const difEmpresas = receita - somaEmpresas;
 
-    const resCar = recCar - (combCar + num(c.bonusTotal) + diariasCar + despCar + rodCar);
+    const resCar = recCar - (combCar + bonusCar + diariasCar + despCar + rodCar);
     const resCam = num(k.resultadoLiquido);
 
     const rows = [
@@ -99,12 +102,14 @@ export function montarDreGeral({ periodoLabel, carretas: c, caminhoes: { dreTota
         { t: 'linha', label: 'Combustível (Total)', valor: combustivel, cor: '#B45309', neg: true },
         { t: 'sub', label: 'Carretas', valor: combCar },
         { t: 'sub', label: 'Caminhões', valor: combCam },
-        { t: 'linha', label: 'Bônus Motoristas (Carretas)', valor: bonus, cor: '#7C3AED', neg: true },
         ...(diarias > 0 ? [
             { t: 'linha', label: 'Diárias de Motoristas', valor: diarias, cor: '#4F46E5', neg: true },
             { t: 'sub', label: 'Carretas', valor: diariasCar },
             { t: 'sub', label: 'Caminhões', valor: diariasCam },
         ] : []),
+        { t: 'linha', label: 'Bônus de Motoristas', valor: bonus, cor: '#7C3AED', neg: true },
+        { t: 'sub', label: 'Carretas', valor: bonusCar },
+        { t: 'sub', label: 'Caminhões', valor: bonusCam },
         ...(pedagio > 0 ? [{ t: 'linha', label: 'Pedágio (Caminhões)', valor: pedagio, cor: '#B45309', neg: true }] : []),
 
         { t: 'margem', kind: 'bruta', label: 'Margem Bruta (−Custos Operacionais)', valor: margemBruta },
@@ -126,13 +131,13 @@ export function montarDreGeral({ periodoLabel, carretas: c, caminhoes: { dreTota
         { t: 'margem', kind: 'liquida', label: 'Margem Líquida', valor: margemLiq, pct },
     ];
 
-    const mensal = { cab: ['Mês (Caminhões)', 'Receita', 'Combustível', 'Pedágio', 'Diárias', 'Desp. Caminhões', 'Custo Rodagem', 'Resultado'], linhas: dreMensal.map(m => [m.mes, m.receita, m.custoCombustivel, m.custoPedagio, m.custoMotorista, m.despesasCaminhoes, m.custoRodagem, m.resultadoLiquido]) };
+    const mensal = { cab: ['Mês (Caminhões)', 'Receita', 'Combustível', 'Pedágio', 'Diárias', 'Bônus', 'Desp. Caminhões', 'Custo Rodagem', 'Resultado'], linhas: dreMensal.map(m => [m.mes, m.receita, m.custoCombustivel, m.custoPedagio, m.custoMotorista, m.custoBonus, m.despesasCaminhoes, m.custoRodagem, m.resultadoLiquido]) };
 
     const detalhes = [
         { nome: 'Resumo por Frota', cab: ['Item', 'Carretas', 'Caminhões', 'Total'], linhas: [
             ['Receita de fretes', recCar, recCam, receita],
             ['Combustível', combCar, combCam, combustivel],
-            ['Bônus motoristas', bonus, 0, bonus],
+            ['Bônus motoristas', bonusCar, bonusCam, bonus],
             ['Diárias', diariasCar, diariasCam, diarias],
             ['Pedágio', 0, pedagio, pedagio],
             ['Despesas de veículos', despCar, despCam, despesasVeic],

@@ -20,6 +20,7 @@ import TabAbastecimentos from './components/TabAbastecimentos';
 import TabChecklist from './components/TabChecklist';
 import TabBonificacoes from './components/TabBonificacoes';
 import ManutencoesMotorista from 'components/ManutencoesMotorista';
+import LembreteMotorista from 'components/LembreteMotorista';
 import ModalAbast from './components/ModalAbast';
 import ModalCheck from './components/ModalCheck';
 import { useMotoristaDados, useMotoristaAbastecimento, useMotoristaChecklist, useExportMotorista } from './hooks';
@@ -143,6 +144,11 @@ export default function MotoristaDashboard() {
                         {/* ── Conteúdo ── */}
                         <div className="flex-1 min-w-0 px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
                             <BreadcrumbTrail className="mb-4" />
+                            <LembreteMotorista perfil="caminhao" onIr={setTab} itens={[
+                                { id: 'checklist', label: 'Checklist', icon: 'ClipboardCheck' },
+                                { id: 'abastecimentos', label: 'Abastecimentos', icon: 'Fuel' },
+                                { id: 'manutencoes', label: 'Manutenções', icon: 'Wrench' },
+                            ]} />
 
                             {/* Header */}
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">

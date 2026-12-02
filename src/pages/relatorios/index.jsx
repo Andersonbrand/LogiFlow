@@ -44,7 +44,7 @@ function SectionTitle({ title, subtitle }) {
 
 export default function Relatorios() {
     const { toast, showToast } = useToast();
-    const { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro } = useRelatoriosDados({ showToast });     const { periodoIni, periodoFim, diasPeriodo, periodoLabel, romFiltrados, romFinalizados, custoCombustivelRealPorMes, somaCustoCombustivelReal } = useRelatoriosPeriodo({ abastecimentosCaminhao, mesRef, periodo, romaneios, setDreMesFim, setDreMesInicio });
+    const { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, bonusCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro } = useRelatoriosDados({ showToast });     const { periodoIni, periodoFim, diasPeriodo, periodoLabel, romFiltrados, romFinalizados, custoCombustivelRealPorMes, somaCustoCombustivelReal } = useRelatoriosPeriodo({ abastecimentosCaminhao, mesRef, periodo, romaneios, setDreMesFim, setDreMesInicio });
 
     // DRE de Caminhões só é calculada/exibida depois do botão "Gerar DRE" (período congelado no clique)
     const [dreGerada, setDreGerada] = useState(null); // { ini, fim }
@@ -53,7 +53,7 @@ export default function Relatorios() {
     const gerarDre = async () => {
         if (!dreMesInicio || !dreMesFim) { showToast('Selecione o período da DRE', 'error'); return; }
         if (dreMesInicio > dreMesFim) { showToast('O mês inicial não pode ser maior que o final', 'error'); return; }
-        try { await carregarDadosDre(); setDreGerada({ ini: dreMesInicio, fim: dreMesFim }); }
+        try { await carregarDadosDre({ mesIni: dreMesInicio, mesFim: dreMesFim }); setDreGerada({ ini: dreMesInicio, fim: dreMesFim }); }
         catch (e) { showToast('Erro ao gerar a DRE: ' + e.message, 'error'); }
     };
     const dreDesatualizada = !!dreGerada && (dreGerada.ini !== dreMesInicio || dreGerada.fim !== dreMesFim);
@@ -66,13 +66,13 @@ export default function Relatorios() {
 
     const { despesasFiltradas, totalDespesasCaminhoes, despesasPorCategoria, despesasPorMes } = useRelatoriosDespesas({ despesasCaminhoes, periodoFim, periodoIni });
 
-    const { dreMensal, dreTotais } = useRelatoriosDre({ abastecimentosCaminhao, dadosMargemCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreFimISO, dreInicioISO, romFinalizados, romFinalizadosDre });
+    const { dreMensal, dreTotais } = useRelatoriosDre({ abastecimentosCaminhao, bonusCaminhao, dadosMargemCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreFimISO, dreInicioISO, romFinalizados, romFinalizadosDre });
 
     const dreModelo = useMemo(() => {
-        const extras = extrasDreCaminhoes({ romFinalizadosDre, abastecimentosCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO });
+        const extras = extrasDreCaminhoes({ bonusCaminhao, romFinalizadosDre, abastecimentosCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO });
         const periodo = dIni === dFim ? dIni : `${dIni} a ${dFim}`;
         return montarDreCaminhoes({ dreMensal, dreTotais, extras, periodo });
-    }, [romFinalizadosDre, abastecimentosCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO, dreMensal, dreTotais, dIni, dFim]);
+    }, [romFinalizadosDre, abastecimentosCaminhao, bonusCaminhao, despesasCaminhoes, diariasAvulsasCaminhao, dreInicioISO, dreFimISO, dreMensal, dreTotais, dIni, dFim]);
 
     const { frota, disponiveis, emTransito, manutencao, utilizacaoMedia, frotaStatus, utilizacaoVeiculos } = useRelatoriosFrota({ romFiltrados, vehicles });
 
@@ -344,6 +344,7 @@ export default function Relatorios() {
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-600 uppercase tracking-wide hidden md:table-cell">Combustível</th>
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-600 uppercase tracking-wide hidden lg:table-cell">Pedágio</th>
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-600 uppercase tracking-wide hidden lg:table-cell">Motoristas</th>
+                                                <th className="px-4 py-3 text-right text-xs font-semibold text-violet-600 uppercase tracking-wide hidden lg:table-cell">Bônus</th>
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-purple-600 uppercase tracking-wide hidden md:table-cell">Desp. Caminhões</th>
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-rose-600 uppercase tracking-wide hidden md:table-cell">Custo Rodagem</th>
                                                 <th className="px-4 py-3 text-right text-xs font-semibold text-red-600 uppercase tracking-wide hidden sm:table-cell">Total Desp.</th>
@@ -359,6 +360,7 @@ export default function Relatorios() {
                                                     <td className="px-4 py-3 text-right text-xs text-amber-600 hidden md:table-cell">({fmtBRL(m.custoCombustivel)})</td>
                                                     <td className="px-4 py-3 text-right text-xs text-amber-600 hidden lg:table-cell">({fmtBRL(m.custoPedagio)})</td>
                                                     <td className="px-4 py-3 text-right text-xs text-amber-600 hidden lg:table-cell">({fmtBRL(m.custoMotorista)})</td>
+                                                    <td className="px-4 py-3 text-right text-xs text-violet-600 hidden lg:table-cell">({fmtBRL(m.custoBonus)})</td>
                                                     <td className="px-4 py-3 text-right text-xs text-purple-600 hidden md:table-cell">({fmtBRL(m.despesasCaminhoes)})</td>
                                                     <td className="px-4 py-3 text-right text-xs text-rose-600 hidden md:table-cell">({fmtBRL(m.custoRodagem)})</td>
                                                     <td className="px-4 py-3 text-right text-xs text-red-600 hidden sm:table-cell">({fmtBRL(m.totalDespesas)})</td>
@@ -379,6 +381,7 @@ export default function Relatorios() {
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-amber-600 hidden md:table-cell">({fmtBRL(dreTotais.custoCombustivel)})</td>
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-amber-600 hidden lg:table-cell">({fmtBRL(dreTotais.custoPedagio)})</td>
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-amber-600 hidden lg:table-cell">({fmtBRL(dreTotais.custoMotorista)})</td>
+                                                <td className="px-4 py-3 text-right text-xs font-bold text-violet-600 hidden lg:table-cell">({fmtBRL(dreTotais.custoBonus)})</td>
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-purple-600 hidden md:table-cell">({fmtBRL(dreTotais.despesasCaminhoes)})</td>
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-rose-600 hidden md:table-cell">({fmtBRL(dreTotais.custoRodagem)})</td>
                                                 <td className="px-4 py-3 text-right text-xs font-bold text-red-600 hidden sm:table-cell">({fmtBRL(dreTotais.totalDespesas)})</td>

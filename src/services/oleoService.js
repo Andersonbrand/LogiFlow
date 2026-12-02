@@ -1,5 +1,6 @@
-import { supabase } from './supabaseClient';
-import { SISTEMAS_OLEO, veiculoKey } from 'config/oleoConfig';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase, subscribeTabela } from './supabaseClient';
+import { SISTEMAS_OLEO, SISTEMAS_OLEO_PADRAO, CORES_SISTEMA_NOVO, setSistemasOleo, veiculoKey } from 'config/oleoConfig';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TROCA DE ÓLEO — requisições (OS de óleo), trocas executadas, planos e catálogo
@@ -458,5 +459,79 @@ export async function contarUsoUnidade(sigla) {
 export async function deleteOleoUnidade({ id, sigla }) {
     if (await contarUsoUnidade(sigla) > 0) throw new Error(`A unidade "${sigla}" está em uso no catálogo. Troque a unidade desses itens antes de excluir.`);
     const { error } = await supabase.from('oleo_unidades').delete().eq('id', id);
+    if (error) throw error;
+}
+
+// ─── Sistemas de óleo/graxa (gerenciados pelo admin) ─────────────────────────
+const sistemaDoBanco = r => ({
+    id: r.id, label: r.label, icon: r.icon || 'Circle', cor: r.cor || '#475569', bg: r.bg || '#F1F5F9',
+    intervaloKm: Number(r.intervalo_km ?? 10000), intervaloDias: Number(r.intervalo_dias ?? 180), ordem: r.ordem ?? 0,
+});
+
+/** Sem a migration 20261201 devolve os 4 sistemas padrão — o módulo continua funcionando. */
+export async function fetchOleoSistemas() {
+    const { data, error } = await supabase.from('oleo_sistemas').select('*').order('ordem', { ascending: true }).order('created_at', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(sistemaDoBanco);
+}
+
+/** Carrega os sistemas, atualiza o registro compartilhado e re-renderiza quem usa quando o admin altera. */
+export function useSistemasOleo() {
+    const [sistemas, setSistemas] = useState(() => SISTEMAS_OLEO.map(s => ({ ...s })));
+    const load = useCallback(async () => {
+        try {
+            const lista = await fetchOleoSistemas();
+            setSistemasOleo(lista);
+            setSistemas(lista.length ? lista : SISTEMAS_OLEO_PADRAO.map(s => ({ ...s })));
+        } catch { /* tabela ainda não existe: mantém o padrão */ }
+    }, []);
+    useEffect(() => {
+        load();
+        const unsub = subscribeTabela('oleo_sistemas', load);
+        return () => unsub && unsub();
+    }, [load]);
+    return { sistemas, reloadSistemas: load };
+}
+
+const slugSistema = nome => String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+/** Cria ou edita. Na edição o identificador (id) não muda — trocas e planos antigos continuam ligados. */
+export async function saveOleoSistema({ id, label, intervaloKm, intervaloDias }, existentes = []) {
+    const nome = String(label || '').trim();
+    if (!nome) throw new Error('Informe o nome do sistema (ex.: Graxa)');
+    const km = Number(String(intervaloKm ?? '').replace(',', '.')), dias = Number(String(intervaloDias ?? '').replace(',', '.'));
+    if (!Number.isFinite(km) || km < 0 || !Number.isFinite(dias) || dias < 0) throw new Error('Intervalos de KM e dias devem ser números maiores ou iguais a zero');
+    if (existentes.some(s => s.id !== id && s.label.trim().toLowerCase() === nome.toLowerCase())) throw new Error('Já existe um sistema com esse nome.');
+    if (id) {
+        const { error } = await supabase.from('oleo_sistemas').update({ label: nome, intervalo_km: Math.round(km), intervalo_dias: Math.round(dias) }).eq('id', id);
+        if (error) throw error;
+        return;
+    }
+    let novoId = slugSistema(nome) || `sistema-${Date.now()}`;
+    if (novoId === 'todos' || existentes.some(s => s.id === novoId)) novoId = `${novoId}-${Date.now().toString(36)}`;
+    const [cor, bg] = CORES_SISTEMA_NOVO[existentes.length % CORES_SISTEMA_NOVO.length];
+    const ordem = existentes.reduce((m, s) => Math.max(m, Number(s.ordem) || 0), 0) + 1;
+    const { error } = await supabase.from('oleo_sistemas').insert({ id: novoId, label: nome, icon: 'Droplet', cor, bg, intervalo_km: Math.round(km), intervalo_dias: Math.round(dias), ordem });
+    if (error) throw error;
+}
+
+/** Quantos registros usam o sistema (catálogo, planos, trocas e requisições). */
+export async function contarUsoSistema(id) {
+    const head = { count: 'exact', head: true };
+    const [c, p, t, r] = await Promise.all([
+        supabase.from('oleo_catalogo').select('id', head).eq('sistema', id),
+        supabase.from('oleo_planos').select('id', head).eq('sistema', id),
+        supabase.from('oleo_trocas').select('id', head).eq('sistema', id),
+        supabase.from('oleo_requisicoes').select('id', head).contains('sistemas', [id]),
+    ]);
+    return { catalogo: c.count || 0, planos: p.count || 0, trocas: t.count || 0, requisicoes: r.count || 0 };
+}
+
+/** Não exclui sistema em uso — apagaria o histórico de trocas e planos. */
+export async function deleteOleoSistema({ id, label }) {
+    const u = await contarUsoSistema(id);
+    const partes = [u.catalogo && `${u.catalogo} item(ns) do catálogo`, u.planos && `${u.planos} plano(s)`, u.trocas && `${u.trocas} troca(s) registrada(s)`, u.requisicoes && `${u.requisicoes} requisição(ões)`].filter(Boolean);
+    if (partes.length) throw new Error(`O sistema "${label}" está em uso (${partes.join(', ')}). Para não perder histórico, ele só pode ser excluído quando nada o usa — você pode renomeá-lo.`);
+    const { error } = await supabase.from('oleo_sistemas').delete().eq('id', id);
     if (error) throw error;
 }

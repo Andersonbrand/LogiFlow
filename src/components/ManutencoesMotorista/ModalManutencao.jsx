@@ -39,6 +39,7 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
         if (form.km === '' || !(Number(form.km) > 0)) { showToast('Informe o KM do veículo (obrigatório)', 'error'); return; }
         if (!form.servico.trim()) { showToast('Selecione o serviço realizado', 'error'); return; }
         if (!(Number(form.valor) > 0)) { showToast('Informe o valor final', 'error'); return; }
+        if (!form.observacao.trim()) { showToast('Preencha a observação (obrigatório) — ela serve para consultas futuras', 'error'); return; }
         setSaving(true);
         try {
             const fotos_urls = await enviarFotosManutencao(form.fotos);
@@ -72,7 +73,7 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
                         placeholder="Selecione o serviço..." emptyLabel={servicos.length ? 'Selecione o serviço' : 'Digite o serviço'} />
                     {servicos.length === 0 && <p className="text-[11px] mt-1 text-amber-600">Nenhum serviço cadastrado ainda — o administrador pode cadastrar em Carretas → Manutenções Mot.</p>}
                 </Field>
-                <Field label="Observação (opcional)"><textarea rows={2} value={form.observacao} onChange={e => set('observacao', e.target.value)} className={inputCls} style={inputStyle} placeholder="Detalhes do serviço, peças trocadas..." /></Field>
+                <Field label="Observação" required><textarea rows={2} value={form.observacao} onChange={e => set('observacao', e.target.value)} className={inputCls} style={inputStyle} placeholder="Detalhes do serviço, peças trocadas..." /></Field>
                 <MultiFotoField fotos={form.fotos} onChange={f => set('fotos', f)} max={6} showToast={showToast} />
             </div>
             <div className="flex gap-3 p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>

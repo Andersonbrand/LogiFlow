@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { fetchBonusConfig, saveBonusConfig, BONUS_CONFIG_DEFAULT } from 'services/settingsService';
 import { fetchAllUsers, updateUserProfile } from 'services/userService';
 import { AppIcon as Icon, PrettySelect } from 'components';
+import FreteGbiCard from './components/FreteGbiCard';
+import LembreteMotoristasCard from './components/LembreteMotoristasCard';
 
 const BRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -285,6 +287,8 @@ export default function ConfiguracoesPanel({ showToast, profile }) {
                     )}
                 </div>
             </div>
+            <FreteGbiCard showToast={showToast} profile={profile} />
+            <LembreteMotoristasCard showToast={showToast} profile={profile} />
         </div>
     );
 }

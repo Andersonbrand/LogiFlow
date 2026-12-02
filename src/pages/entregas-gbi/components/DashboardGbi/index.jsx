@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, PieChart, Pie, Cell } from 'recharts';
 import { AppIcon as Icon } from 'components';
-import { calcularFreteGbi, resumoPorEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+import { calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, resumoPorEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
 
 const BRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const BRLc = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -34,6 +34,7 @@ function Ranking({ titulo, icone, linhas, fmt = BRL, cor = '#2563EB', vazio = 'S
 
 /** Dashboard de Entregas em GBI — recebe os pedidos já filtrados (período/status/motorista/busca). */
 export default function DashboardGbi({ entregas, onExportar }) {
+    const pct = usePercentuaisGbi();
     const d = useMemo(() => {
         const validas = entregas.filter(e => e.status !== 'Cancelado');
         const calc = validas.map(e => ({ e, c: calcularFreteGbi(e.itens) }));
@@ -85,7 +86,7 @@ export default function DashboardGbi({ entregas, onExportar }) {
         }
         serie = serie.map(s => ({ ...s, rotulo: porMes ? `${s.k.slice(5, 7)}/${s.k.slice(2, 4)}` : `${s.k.slice(8, 10)}/${s.k.slice(5, 7)}` }));
         return { porEmpresa, alertas, validas: validas.length, valor, frete, cimento, outros, status, porMot, porPlaca, porCliente, porMaterial, maisEntregues, serie, porMes };
-    }, [entregas]);
+    }, [entregas, pct]);
 
     const n = d.validas;
     const kpis = [
@@ -93,10 +94,10 @@ export default function DashboardGbi({ entregas, onExportar }) {
         { l: 'Valor dos pedidos', v: BRL(d.valor), c: '#065F46', bg: '#D1FAE5', i: 'DollarSign', sub: `ticket médio ${BRL(n ? d.valor / n : 0)}` },
         { l: 'Frete total', v: BRL(d.frete), c: '#BE123C', bg: '#FFE4E6', i: 'Wallet', sub: `${PCT(d.valor ? (d.frete / d.valor) * 100 : 0)} do valor vendido` },
         { l: 'Frete médio / pedido', v: BRL(n ? d.frete / n : 0), c: '#7C3AED', bg: '#EDE9FE', i: 'Calculator', sub: `${d.porMot.filter(m => m.nome !== 'Sem motorista').length} motorista(s)` },
-        { l: 'Frete — cimento (5%)', v: BRL(d.cimento), c: '#B45309', bg: '#FEF9C3', i: 'Truck', sub: PCT(d.frete ? (d.cimento / d.frete) * 100 : 0) + ' do frete' },
+        { l: `Frete — cimento (${rotuloPctGbi('Cimento')})`, v: BRL(d.cimento), c: '#B45309', bg: '#FEF9C3', i: 'Truck', sub: PCT(d.frete ? (d.cimento / d.frete) * 100 : 0) + ' do frete' },
         { l: 'Frete — demais (3%)', v: BRL(d.outros), c: '#6D28D9', bg: '#F3E8FF', i: 'Truck', sub: PCT(d.frete ? (d.outros / d.frete) * 100 : 0) + ' do frete' },
     ];
-    const mix = [{ nome: 'Cimento (5%)', v: d.cimento, c: COR.cimento }, { nome: 'Demais itens (3%)', v: d.outros, c: COR.outros }].filter(x => x.v > 0);
+    const mix = [{ nome: `Cimento (${rotuloPctGbi('Cimento')})`, v: d.cimento, c: COR.cimento }, { nome: `Demais itens (${rotuloPctGbi('Outros')})`, v: d.outros, c: COR.outros }].filter(x => x.v > 0);
 
     if (!entregas.length) return <div className="bg-white rounded-xl border p-12 text-center text-sm" style={{ borderColor: 'var(--color-border)', color: 'var(--color-muted-foreground)' }}>Nenhum pedido no período/filtros selecionados.</div>;
 
@@ -140,7 +141,7 @@ export default function DashboardGbi({ entregas, onExportar }) {
                             <th className="px-3 py-2 text-right font-medium">Pedidos</th>
                             <th className="px-3 py-2 text-right font-medium">Pendentes</th>
                             <th className="px-3 py-2 text-right font-medium">Valor</th>
-                            <th className="px-3 py-2 text-right font-medium">Frete cimento (5%)</th>
+                            <th className="px-3 py-2 text-right font-medium">Frete cimento ({rotuloPctGbi('Cimento')})</th>
                             <th className="px-3 py-2 text-right font-medium">Frete demais (3%)</th>
                             <th className="px-4 py-2 text-right font-medium">Frete total</th>
                             <th className="px-3 py-2 text-right font-medium">% frete</th>

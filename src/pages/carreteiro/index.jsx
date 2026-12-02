@@ -3,6 +3,7 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 
 import ManutencoesMotorista from 'components/ManutencoesMotorista';
+import LembreteMotorista from 'components/LembreteMotorista';
 import { useAuth } from 'context/AuthContext';
 import { useToast } from 'hooks/useToast';
 import { useConfirm, NavigationBar, AppIcon as Icon, BreadcrumbTrail, Toast, ModalHeader } from 'components';
@@ -228,6 +229,11 @@ export default function CarreteiroDashboard() {
                         {/* ── Conteúdo principal ─────────────────────────── */}
                         <div className="flex-1 min-w-0 px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
                             <BreadcrumbTrail className="mb-4" />
+                            <LembreteMotorista perfil="carreta" onIr={setTab} itens={[
+                                { id: 'checklist', label: 'Checklist', icon: 'ClipboardCheck' },
+                                { id: 'abastecimentos', label: 'Abastecimentos', icon: 'Fuel' },
+                                { id: 'manutencoes', label: 'Manutenções', icon: 'Wrench' },
+                            ]} />
 
                             {/* Header mobile */}
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">

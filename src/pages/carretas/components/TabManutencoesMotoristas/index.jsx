@@ -52,7 +52,7 @@ export default function TabManutencoesMotoristas({ isAdmin }) {
         if (origem && m.origem !== origem) return false;
         if (!busca.trim()) return true;
         const q = busca.toLowerCase();
-        return (m.placa || '').toLowerCase().includes(q) || (m.oficina || '').toLowerCase().includes(q) || (m.servico || '').toLowerCase().includes(q) || (m.motorista?.name || '').toLowerCase().includes(q);
+        return (m.placa || '').toLowerCase().includes(q) || (m.oficina || '').toLowerCase().includes(q) || (m.servico || '').toLowerCase().includes(q) || (m.motorista?.name || '').toLowerCase().includes(q) || (m.observacao || '').toLowerCase().includes(q);
     }), [lista, busca, origem]);
     const pag = usePagination(filtradas, 15, [filtradas.length, busca, origem]);
     const total = filtradas.reduce((s, m) => s + Number(m.valor || 0), 0);
@@ -83,7 +83,7 @@ export default function TabManutencoesMotoristas({ isAdmin }) {
                         <option value="carreta">Carretas</option>
                     </PrettySelect>
                     <FiltroMesPeriodo filtro={filtro} />
-                    <SearchInput value={busca} onChange={setBusca} placeholder="Placa, oficina, motorista, serviço..." />
+                    <SearchInput value={busca} onChange={setBusca} placeholder="Placa, oficina, motorista, serviço, observação..." />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {isAdmin && <button onClick={() => setGerenciar('oficinas')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}><Icon name="Building2" size={14} /> Oficinas</button>}

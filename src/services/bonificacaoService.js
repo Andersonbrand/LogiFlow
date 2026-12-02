@@ -163,6 +163,40 @@ export async function fetchBonificacoesConsolidadas(filters = {}) {
     return Object.values(porMotorista).sort((a, b) => b.bonificacao_total - a.bonificacao_total);
 }
 
+// Bônus dos motoristas de caminhão em formato de lançamentos datados — usado pelas DREs
+// (Caminhões e Geral). Mesma origem da tela Veículos → Bônus (romaneios aprovados/finalizados
+// + bônus extras), só que sem agrupar por motorista, para poder separar por mês.
+export async function fetchBonusCaminhaoDre({ dataInicio, dataFim } = {}) {
+    const config = await fetchBonusCaminhaoConfig().catch(() => BONUS_CAMINHAO_DEFAULT);
+    let q = supabase
+        .from('romaneios')
+        .select(`id, numero, motorista, motorista_id, saida, status, aprovado, status_aprovacao,
+            romaneio_itens(id, quantidade, peso_total, material_id, materials(id, nome, categoria_frete))`)
+        .or('aprovado.eq.true,status_aprovacao.eq.aprovado,status.eq.Finalizado');
+    if (dataInicio) q = q.gte('saida', dataInicio);
+    if (dataFim)    q = q.lte('saida', `${dataFim}T23:59:59`);
+    const [{ data: romaneios, error }, extras] = await Promise.all([
+        q,
+        fetchBonificacoesExtrasCaminhao({ dataInicio, dataFim }).catch(() => []),
+    ]);
+    if (error) throw error;
+
+    const itens = [];
+    for (const rom of (romaneios || [])) {
+        const valor = calcularBonificacao(rom, config).valorTotal;
+        const dia = String(rom.saida || '').slice(0, 10);
+        if (!dia || !valor) continue;
+        itens.push({ dia, valor, tipo: 'Romaneio', motorista: rom.motorista || 'Sem nome', ref: rom.numero != null ? `Romaneio ${rom.numero}` : '' });
+    }
+    for (const ex of (extras || [])) {
+        const valor = Number(ex.valor || 0);
+        const dia = String(ex.data || '').slice(0, 10);
+        if (!dia || !valor) continue;
+        itens.push({ dia, valor, tipo: 'Extra', motorista: ex.motorista?.name || 'Sem nome', ref: ex.observacao || '' });
+    }
+    return itens;
+}
+
 // ─── BÔNUS EXTRAS DOS MOTORISTAS DE CAMINHÃO ─────────────────────────────────
 // Lançamentos avulsos do gestor (mesmo modelo dos extras de carretas).
 export async function fetchBonificacoesExtrasCaminhao(filters = {}) {

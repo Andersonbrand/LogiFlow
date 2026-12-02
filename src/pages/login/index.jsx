@@ -184,7 +184,22 @@ export default function Login() {
     const [error, setError] = useState('');
     const [errorInfo, setErrorInfo] = useState(null);
     const [telaManutencao, setTelaManutencao] = useState(null); // dados da manutenção quando o login é barrado
-    const [motivoSaida] = useState(() => { try { const m = sessionStorage.getItem('logiflow:motivo-saida'); if (m) sessionStorage.removeItem('logiflow:motivo-saida'); return m; } catch { return null; } });
+    // Motivo da última desconexão (inatividade/manutenção). É lido uma única vez, descartado se velho
+    // (>30 min) e, quando foi por manutenção, só aparece se a manutenção AINDA estiver ativa.
+    const [motivoSaida, setMotivoSaida] = useState(null);
+    useEffect(() => {
+        let bruto = null;
+        try { bruto = sessionStorage.getItem('logiflow:motivo-saida'); sessionStorage.removeItem('logiflow:motivo-saida'); } catch { /* ignore */ }
+        if (!bruto) return;
+        let m;
+        try { m = JSON.parse(bruto); } catch { m = null; }
+        if (!m || typeof m !== 'object' || !m.texto || !m.ts || Date.now() - m.ts > 30 * 60 * 1000) return;
+        if (m.tipo === 'manutencao') {
+            fetchManutencaoSistema().then(x => { if (x?.ativo) setMotivoSaida(m.texto); }).catch(() => {});
+        } else {
+            setMotivoSaida(m.texto);
+        }
+    }, []);
     const mostrarErro = (err) => { const r = translateError(err); setError(r.msg); setErrorInfo(r.codigo ? { ...r, hora: new Date().toLocaleString('pt-BR') } : null); };
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
@@ -228,6 +243,7 @@ export default function Login() {
                         return;
                     }
                 }
+                setMotivoSaida(null);
                 navigate('/');
 
             } else if (mode === 'register') {

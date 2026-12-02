@@ -116,7 +116,7 @@ export default function TabAcessoSistema({ showToast }) {
                         <div>
                             <h3 className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>Mensagens de cobrança (pagamento do LogiFlow)</h3>
                             <p className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>
-                                Controla o aviso central no dashboard e a faixa vermelha abaixo do header. Perfis de motorista, carreteiro e mecânico nunca veem a faixa.
+                                Controla o aviso central no dashboard e a faixa vermelha abaixo do header. Perfis de motorista, carreteiro e mecânico nunca veem a faixa. Deixe um campo em branco para não exibir aquele texto (aviso central sem título e sem mensagem não aparece).
                             </p>
                         </div>
                     </div>
@@ -125,13 +125,13 @@ export default function TabAcessoSistema({ showToast }) {
                     </span>
                 </div>
                 <div className="grid gap-3 mt-4">
-                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Título do aviso central
+                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Título do aviso central (em branco = sem título)
                         <input value={textos.title} onChange={e => setTextos(t => ({ ...t, title: e.target.value }))} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--color-border)' }} />
                     </label>
-                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Mensagem do aviso central (dashboard)
+                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Mensagem do aviso central (dashboard) — em branco = sem texto
                         <textarea rows={4} value={textos.message} onChange={e => setTextos(t => ({ ...t, message: e.target.value }))} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--color-border)' }} />
                     </label>
-                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Texto da faixa vermelha (abaixo do header)
+                    <label className="text-xs font-medium" style={{ color: 'var(--color-muted-foreground)' }}>Texto da faixa vermelha (abaixo do header) — em branco = sem faixa
                         <input value={textos.bannerText} onChange={e => setTextos(t => ({ ...t, bannerText: e.target.value }))} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--color-border)' }} />
                     </label>
                     <div className="flex items-center gap-2 flex-wrap">

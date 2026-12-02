@@ -1,11 +1,11 @@
 import * as XLSX from 'xlsx';
-import { calcularFreteGbi, resumoPorEmpresaGbi } from 'services/entregasGbiService';
+import { calcularFreteGbi, rotuloPctGbi, resumoPorEmpresaGbi } from 'services/entregasGbiService';
 
 const FMT = d => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('pt-BR') : '');
 const FMT_HORA = d => (d ? new Date(d).toLocaleString('pt-BR') : '');
 const larg = (ws, ws_) => { ws['!cols'] = ws_.map(w => ({ wch: w })); return ws; };
 
-/** Excel completo das Entregas GBI: resumo por empresa, pedidos, itens, pendências e rankings. */
+/** Excel completo das Entregas em Guanambi: resumo por empresa, pedidos, itens, pendências e rankings. */
 export function exportarGbiExcel(entregas, nomeArquivo = 'entregas_gbi') {
     const wb = XLSX.utils.book_new();
     const validas = entregas.filter(e => e.status !== 'Cancelado');
@@ -15,7 +15,7 @@ export function exportarGbiExcel(entregas, nomeArquivo = 'entregas_gbi') {
     const emp = resumoPorEmpresaGbi(entregas);
     const tot = emp.reduce((a, e) => ({ p: a.p + e.pedidos, v: a.v + e.valor, fc: a.fc + e.freteCimento, fo: a.fo + e.freteOutros, f: a.f + e.frete, pe: a.pe + e.pendentes, al: a.al + e.alertas }), { p: 0, v: 0, fc: 0, fo: 0, f: 0, pe: 0, al: 0 });
     const wsE = XLSX.utils.aoa_to_sheet([
-        ['Empresa', 'Pedidos', 'Pendentes/parciais', 'Com alerta', 'Valor dos pedidos (R$)', 'Frete cimento 5% (R$)', 'Frete demais 3% (R$)', 'Frete total (R$)', '% do frete'],
+        ['Empresa', 'Pedidos', 'Pendentes/parciais', 'Com alerta', 'Valor dos pedidos (R$)', `Frete cimento ${rotuloPctGbi('Cimento')} (R$)`, `Frete demais ${rotuloPctGbi('Outros')} (R$)`, 'Frete total (R$)', '% do frete'],
         ...emp.map(e => [e.nome, e.pedidos, e.pendentes, e.alertas, e.valor, e.freteCimento, e.freteOutros, e.frete, tot.f ? e.frete / tot.f : 0]),
         ['TOTAL', tot.p, tot.pe, tot.al, tot.v, tot.fc, tot.fo, tot.f, 1],
     ]);

@@ -17,7 +17,7 @@ const ROLES_SEM_FAIXA = ['motorista', 'carreteiro', 'mecanico'];
 export function LicenseNoticeModal() {
     const dismissed = useLicenseNoticeDismissed();
     const cfg = useLicenseNoticeConfig();
-    const enabled = cfg.enabled;
+    const enabled = cfg.loaded && cfg.enabled && !!(cfg.title || cfg.message);
     const open = enabled && !dismissed;
 
     useEffect(() => {
@@ -55,12 +55,16 @@ export function LicenseNoticeModal() {
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm" style={{ backgroundColor: '#FEE2E2' }}>
                         <Icon name="AlertTriangle" size={26} color="#DC2626" />
                     </div>
-                    <h3 id="license-notice-title" className="font-heading font-bold text-lg mb-2" style={{ color: '#B91C1C' }}>
-                        {cfg.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                        {cfg.message}
-                    </p>
+                    {cfg.title && (
+                        <h3 id="license-notice-title" className="font-heading font-bold text-lg mb-2" style={{ color: '#B91C1C' }}>
+                            {cfg.title}
+                        </h3>
+                    )}
+                    {cfg.message && (
+                        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
+                            {cfg.message}
+                        </p>
+                    )}
                 </div>
             </div>
         </div>
@@ -71,7 +75,7 @@ export function LicenseNoticeModal() {
 export function LicenseNoticeBanner() {
     const dismissed = useLicenseNoticeDismissed();
     const cfg = useLicenseNoticeConfig();
-    const enabled = cfg.enabled;
+    const enabled = cfg.loaded && cfg.enabled && !!cfg.bannerText;
     const { pathname } = useLocation();
     const profile = useAuth()?.profile;
     const ref = useRef(null);

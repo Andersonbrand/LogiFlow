@@ -142,7 +142,11 @@ export default function AdminPanel() {
             const data = await fetchAllUsers();
             setUsers(data);
         } catch (err) {
-            showToast('Erro ao criar usuário: ' + err.message, 'error');
+            const msg = String(err?.message || '');
+            const dica = /database error saving new user/i.test(msg)
+                ? ' — o banco recusou criar o perfil. Rode a migration 20261201b_fix_criar_usuario.sql no Supabase.'
+                : /already|registered|exists/i.test(msg) ? ' — este e-mail já está cadastrado.' : '';
+            showToast('Erro ao criar usuário: ' + msg + dica, 'error');
         } finally {
             setSavingNovoUsuario(false);
         }

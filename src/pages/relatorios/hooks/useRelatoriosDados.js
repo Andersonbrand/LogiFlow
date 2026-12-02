@@ -4,6 +4,7 @@ import { fetchVehicles } from 'services/vehicleService';
 import { fetchDespesasCaminhoes } from 'services/despesas/caminhoesDespesas';
 import { fetchMotoristasCaminhao, fetchDiarias, fetchAbastecimentos, fetchRomaneiosCarretasCaminhao } from 'services/carretas';
 import { fetchDadosMargemFrete } from 'services/custosFrotaService';
+import { fetchBonusCaminhaoDre } from 'services/bonificacaoService';
 import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
 import { mesAtualLocal } from '../utils/helpers';
 
@@ -15,6 +16,7 @@ const [romaneios, setRomaneios] = useState([]);
     const [diariasAvulsasCaminhao, setDiariasAvulsasCaminhao] = useState([]);
     const [abastecimentosCaminhao, setAbastecimentosCaminhao] = useState([]);
     const [dadosMargemCaminhao, setDadosMargemCaminhao] = useState(null);
+    const [bonusCaminhao, setBonusCaminhao] = useState([]);
     const [loading, setLoading] = useState(true);
     const [dreCarregando, setDreCarregando] = useState(false);
     const idsCaminhaoRef = useRef([]);
@@ -50,15 +52,23 @@ const [romaneios, setRomaneios] = useState([]);
     }, []); // eslint-disable-line
 
     /** Busca só o que a DRE de Caminhões precisa e a tela ainda não tem (acionado pelo botão "Gerar DRE"). */
-    const carregarDadosDre = useCallback(async () => {
+    const carregarDadosDre = useCallback(async ({ mesIni, mesFim } = {}) => {
         setDreCarregando(true);
         try {
             const ids = idsCaminhaoRef.current;
-            const [margem, diavs] = await Promise.all([
+            // Bônus dos motoristas (Veículos → Bônus): busca só o intervalo escolhido para a DRE
+            let intervalo = {};
+            if (mesIni && mesFim) {
+                const [ay, am] = mesFim.split('-').map(Number);
+                intervalo = { dataInicio: `${mesIni}-01`, dataFim: `${mesFim}-${String(new Date(ay, am, 0).getDate()).padStart(2, '0')}` };
+            }
+            const [margem, diavs, bonus] = await Promise.all([
                 fetchDadosMargemFrete('caminhao').catch(() => null),
                 ids.length > 0 ? fetchDiarias({ motoristasIds: ids }) : Promise.resolve([]),
+                fetchBonusCaminhaoDre(intervalo),
             ]);
             setDadosMargemCaminhao(margem);
+            setBonusCaminhao(bonus || []);
             setDiariasAvulsasCaminhao(diavs || []);
         } finally { setDreCarregando(false); }
     }, []);
@@ -74,5 +84,5 @@ const [romaneios, setRomaneios] = useState([]);
             .catch(err => showToast('Erro ao atualizar: ' + err.message, 'error'));
     }, [tab, empresaFiltro, mesFiltro]);
 
-    return { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro };
+    return { romaneios, vehicles, despesasCaminhoes, diariasAvulsasCaminhao, bonusCaminhao, abastecimentosCaminhao, dadosMargemCaminhao, loading, dreCarregando, carregarDadosDre, periodo, setPeriodo, mesRef, setMesRef, dreMesInicio, setDreMesInicio, dreMesFim, setDreMesFim, tab, setTab, empresaFiltro, setEmpresaFiltro, mesFiltro, setMesFiltro };
 }

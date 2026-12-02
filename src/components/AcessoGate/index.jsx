@@ -29,8 +29,9 @@ export default function AcessoGate({ children }) {
     const role = profile?.role;
     const limiteMs = (['motorista', 'carreteiro', 'mecanico'].includes(role) ? INATIVIDADE_MIN.campo : INATIVIDADE_MIN.padrao) * 60 * 1000;
 
-    const sair = useCallback(async (motivo) => {
-        try { sessionStorage.setItem('logiflow:motivo-saida', motivo); } catch { /* ignore */ }
+    // tipo 'manutencao': o motivo só é mostrado no login se a manutenção ainda estiver ativa (ver pages/login)
+    const sair = useCallback(async (motivo, tipo = 'outro') => {
+        try { sessionStorage.setItem('logiflow:motivo-saida', JSON.stringify({ texto: motivo, tipo, ts: Date.now() })); } catch { /* ignore */ }
         try { await signOut(); } catch { /* ignore */ }
         navigate('/login');
     }, [signOut, navigate]);
@@ -81,11 +82,11 @@ export default function AcessoGate({ children }) {
         if (!bloqueado) { expulsou.current = false; return; }
         if (expulsou.current) return;
         expulsou.current = true;
-        sair(manutencao?.mensagem?.trim() || 'O sistema entrou em manutenção e você foi desconectado. Tente novamente mais tarde.');
+        sair(manutencao?.mensagem?.trim() || 'O sistema entrou em manutenção e você foi desconectado. Tente novamente mais tarde.', 'manutencao');
     }, [bloqueado]); // eslint-disable-line
 
     if (bloqueado) {
-        return <TelaManutencao manutencao={manutencao} onSair={() => sair('Você saiu do sistema durante a manutenção.')} />;
+        return <TelaManutencao manutencao={manutencao} onSair={() => sair('Você saiu do sistema durante a manutenção.', 'manutencao')} />;
     }
 
     return (

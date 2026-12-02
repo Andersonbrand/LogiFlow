@@ -2,13 +2,14 @@ import React from 'react';
 
 import { AppIcon as Icon, PrettySelect, FiltroMesPeriodo } from 'components';
 import { printRequisicaoOleo } from 'utils/excel';
-import { fetchOleoTrocasDaRequisicao, fmtData, textoRestante } from 'services/oleoService';
+import { fetchOleoTrocasDaRequisicao, fmtData, textoRestante, useSistemasOleo } from 'services/oleoService';
 import { ALERTA_CORES, SISTEMA_POR_ID, STATUS_OLEO_CORES, labelSistema, numeroRequisicao } from 'config/oleoConfig';
 
 import GaleriaFotos from 'pages/carretas/components/TabTrocaOleo/components/GaleriaFotos';
 
 // ─── pageTab === 'oleo' ───
 export default function TabOleo({ andamento, pendentes, problemas, alertas, filtro, setFiltro, loading, semTabela, visiveis, filtroData, setModalExecutar, setModalProblema, setDescProblema, handleIniciar }) {
+    useSistemasOleo();
     const imprimir = async (r) => {
         const tr = await fetchOleoTrocasDaRequisicao(r.id).catch(() => []);
         printRequisicaoOleo(r, tr);

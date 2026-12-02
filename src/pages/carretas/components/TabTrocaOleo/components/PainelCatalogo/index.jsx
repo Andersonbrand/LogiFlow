@@ -3,15 +3,13 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { AppIcon as Icon, PrettySelect, SearchInput, Field } from 'components';
 import {
     saveOleoCatalogoItem, deleteOleoCatalogoItem, TIPOS_CATALOGO, UNIDADES_PADRAO,
-    fetchOleoMarcas, fetchOleoUnidades, saveOleoMarca, deleteOleoMarca, saveOleoUnidade, deleteOleoUnidade,
+    fetchOleoMarcas, fetchOleoUnidades, useSistemasOleo, saveOleoSistema, deleteOleoSistema, saveOleoMarca, deleteOleoMarca, saveOleoUnidade, deleteOleoUnidade,
 } from 'services/oleoService';
-import { SISTEMAS_OLEO } from 'config/oleoConfig';
 
 import { inputCls, inputStyle } from '../../../../utils/constants';
 import GerenciadorLista from '../GerenciadorLista';
 
 const VAZIO = { nome: '', marca: '', tipo: 'oleo', sistema: 'motor', unidade: 'L' };
-const nomeSistema = id => (id === 'todos' ? 'Todos os sistemas' : (SISTEMAS_OLEO.find(s => s.id === id)?.label || id));
 
 // ─── Painel: cadastro de óleos e aditivos (nome, marca, tipo, sistema) ───────
 export default function PainelCatalogo({ catalogo, showToast, confirm, onChanged }) {
@@ -21,7 +19,9 @@ export default function PainelCatalogo({ catalogo, showToast, confirm, onChanged
     const [salvando, setSalvando] = useState(false);
     const [marcas, setMarcas] = useState([]);
     const [unidades, setUnidades] = useState([]);
-    const [gerenciar, setGerenciar] = useState(null); // 'marcas' | 'unidades'
+    const [gerenciar, setGerenciar] = useState(null); // 'marcas' | 'unidades' | 'sistemas'
+    const { sistemas: SISTEMAS_OLEO, reloadSistemas } = useSistemasOleo();
+    const nomeSistema = id => (id === 'todos' ? 'Todos os sistemas' : (SISTEMAS_OLEO.find(s => s.id === id)?.label || id));
 
     const carregarListas = useCallback(async () => {
         try { setMarcas(await fetchOleoMarcas()); } catch { setMarcas([]); }
@@ -101,10 +101,13 @@ export default function PainelCatalogo({ catalogo, showToast, confirm, onChanged
                             </div>
                         </Field>
                         <Field label="Sistema" className="sm:col-span-2">
-                            <PrettySelect value={form.sistema} onChange={e => set('sistema', e.target.value)} className={inputCls} style={inputStyle}>
-                                {SISTEMAS_OLEO.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-                                <option value="todos">Todos os sistemas</option>
-                            </PrettySelect>
+                            <div className="flex gap-1.5">
+                                <PrettySelect value={form.sistema} onChange={e => set('sistema', e.target.value)} className={inputCls} style={inputStyle}>
+                                    {SISTEMAS_OLEO.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                                    <option value="todos">Todos os sistemas</option>
+                                </PrettySelect>
+                                <button type="button" onClick={() => setGerenciar('sistemas')} title="Criar, editar ou excluir sistemas (ex.: Graxa)" className="px-2.5 rounded-lg border hover:bg-gray-50 flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}><Icon name="SlidersHorizontal" size={15} /></button>
+                            </div>
                         </Field>
                     </div>
                     <div className="flex gap-2 justify-end mt-3">
@@ -151,6 +154,20 @@ export default function PainelCatalogo({ catalogo, showToast, confirm, onChanged
                     itens={marcas} vazio="Nenhuma marca cadastrada." rotulo={m => m.nome} confirm={confirm} showToast={showToast}
                     onSalvar={async (m, antigo) => { await saveOleoMarca(m, antigo?.nome); await carregarListas(); onChanged(); }}
                     onExcluir={async m => { await deleteOleoMarca(m); await carregarListas(); onChanged(); }} onClose={() => setGerenciar(null)} />
+            )}
+            {gerenciar === 'sistemas' && (
+                <GerenciadorLista titulo="Sistemas de óleo e graxa" icone="Droplet"
+                    campos={[
+                        { key: 'label', label: 'Nome do sistema', placeholder: 'Ex.: Graxa, Cubo de roda...', obrigatorio: true },
+                        { key: 'intervaloKm', label: 'Intervalo padrão (km)', placeholder: 'Ex.: 5000' },
+                        { key: 'intervaloDias', label: 'Intervalo padrão (dias)', placeholder: 'Ex.: 90' },
+                    ]}
+                    itens={SISTEMAS_OLEO.map(s => ({ ...s, intervaloKm: String(s.intervaloKm), intervaloDias: String(s.intervaloDias) }))}
+                    vazio="Nenhum sistema cadastrado (rode a migration 20261201)." rotulo={s => `${s.label} · ${s.intervaloKm} km / ${s.intervaloDias} dias`}
+                    avisoExcluir="Só é possível excluir um sistema que não está em uso (catálogo, planos, trocas ou requisições). Para mudar o nome, use Editar."
+                    confirm={confirm} showToast={showToast}
+                    onSalvar={async (s) => { await saveOleoSistema({ ...s, intervaloKm: s.intervaloKm || 0, intervaloDias: s.intervaloDias || 0 }, SISTEMAS_OLEO); await reloadSistemas(); onChanged(); }}
+                    onExcluir={async s => { await deleteOleoSistema(s); await reloadSistemas(); onChanged(); }} onClose={() => setGerenciar(null)} />
             )}
             {gerenciar === 'unidades' && (
                 <GerenciadorLista titulo="Unidades de medida" icone="Ruler" campos={[{ key: 'sigla', label: 'Sigla', placeholder: 'Ex.: L, un, galão', obrigatorio: true }, { key: 'nome', label: 'Nome', placeholder: 'Ex.: Litros' }]}

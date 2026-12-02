@@ -7,7 +7,7 @@ import { inputCls, inputStyle } from '../../../../utils/constants';
  * campos: [{ key, label, placeholder, obrigatorio }] · itens: objetos com id + os campos.
  * onSalvar(item, itemAntigo?) / onExcluir(item) — lançam Error com mensagem amigável.
  */
-export default function GerenciadorLista({ titulo, icone = 'List', campos, itens, vazio, onSalvar, onExcluir, onClose, confirm, showToast, rotulo }) {
+export default function GerenciadorLista({ titulo, icone = 'List', campos, itens, vazio, onSalvar, onExcluir, onClose, confirm, showToast, rotulo, avisoExcluir }) {
     const [edit, setEdit] = useState(null); // { id?, ...campos }
     const [busy, setBusy] = useState(false);
     const vazioForm = () => Object.fromEntries(campos.map(c => [c.key, '']));
@@ -24,7 +24,7 @@ export default function GerenciadorLista({ titulo, icone = 'List', campos, itens
     };
 
     const excluir = async (it) => {
-        const ok = await confirm({ title: `Excluir "${rotulo(it)}"?`, message: 'Os itens do catálogo que usam este valor ficarão sem ele (marca) ou serão bloqueados (unidade em uso).', confirmLabel: 'Excluir', variant: 'danger' });
+        const ok = await confirm({ title: `Excluir "${rotulo(it)}"?`, message: avisoExcluir || 'Os itens do catálogo que usam este valor ficarão sem ele (marca) ou serão bloqueados (unidade em uso).', confirmLabel: 'Excluir', variant: 'danger' });
         if (!ok) return;
         try { await onExcluir(it); showToast('Excluído', 'warning'); }
         catch (e) { showToast(e.message, 'error'); }

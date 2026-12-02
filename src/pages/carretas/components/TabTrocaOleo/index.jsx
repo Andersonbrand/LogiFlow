@@ -10,6 +10,7 @@ import {
     fetchOleoRequisicoes, fetchOleoCatalogo, fetchOleoPlanos, fetchOleoTrocas, fetchOleoTrocasDaRequisicao, fetchKmReferencias,
     updateOleoRequisicao, deleteOleoRequisicao, deleteOleoPlano, montarAlertas,
     fetchAlertasLidos, marcarAlertasLidos, reativarAlertas, alertaAtivo,
+    useSistemasOleo,
 } from 'services/oleoService';
 import { buildVeiculoOptions } from 'config/oleoConfig';
 
@@ -36,6 +37,7 @@ export default function TabTrocaOleo({ isAdmin, profile, onResumo }) {
     const { toast, showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirm();
 
+    useSistemasOleo(); // carrega os sistemas (Motor, Graxa...) e re-renderiza ao admin alterar
     const [subAba, setSubAba] = useState('requisicoes');
     const filtroData = useFiltroMesPeriodo(mesAtual());
     const { inicio: dataInicio, fim: dataFim } = filtroData.intervalo;

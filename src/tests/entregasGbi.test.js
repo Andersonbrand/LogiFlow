@@ -66,3 +66,16 @@ describe('resumoPorEmpresaGbi', () => {
         expect(r.some(x => x.nome === 'Sem empresa')).toBe(true);
     });
 });
+
+describe('percentuais editáveis do frete GBI', () => {
+    it('usa os percentuais configurados pelo admin e volta ao padrão', async () => {
+        const { setPercentuaisGbi, rotuloPctGbi } = await import('../services/entregasGbiService');
+        setPercentuaisGbi({ cimento: 4, outros: 2.5 });
+        const r = calcularFreteGbi([{ categoria: 'Cimento', valor: 1000 }, { categoria: 'Outros', valor: 1000 }]);
+        expect(r.freteCimento).toBeCloseTo(40);
+        expect(r.freteOutros).toBeCloseTo(25);
+        expect(rotuloPctGbi('Outros')).toBe('2,5%');
+        setPercentuaisGbi({ cimento: 5, outros: 3 });
+        expect(calcularFreteGbi([{ categoria: 'Cimento', valor: 1000 }]).freteTotal).toBeCloseTo(50);
+    });
+});

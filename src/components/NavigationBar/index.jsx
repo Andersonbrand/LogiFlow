@@ -13,7 +13,7 @@ import MobileMenuOverlay from '../MobileMenuOverlay';
 
 const NAV_ITEMS = [
     { id: 'dashboard',    name: 'Dashboard',  path: '/',                         icon: 'LayoutDashboard', roles: ['admin','operador'] },
-    { id: 'entregas-gbi', name: 'Entregas GBI', path: paths.EntregasGbi,         icon: 'PackageCheck',    roles: ['admin','operador'] },
+    { id: 'entregas-gbi', name: 'Entregas em Guanambi', path: paths.EntregasGbi,         icon: 'PackageCheck',    roles: ['admin','operador'] },
     { id: 'romaneios',    name: 'Romaneios',  path: paths.Romaneios,                icon: 'FileText',        roles: ['admin','operador'] },
     { id: 'materiais',    name: 'Materiais',  path: paths.MaterialCatalog,         icon: 'Package',         roles: ['admin','operador'] },
     { id: 'veiculos',     name: 'Veículos',   path: paths.VehicleFleet, icon: 'Truck',           roles: ['admin','operador'] },

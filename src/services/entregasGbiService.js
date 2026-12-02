@@ -1,14 +1,46 @@
-import { supabase } from 'services/supabaseClient';
+import { supabase, subscribeTabela } from 'services/supabaseClient';
+import { useState, useEffect, useCallback } from 'react';
 import { chaveEmpresa } from 'utils/empresasDre';
+import { fetchFreteGbiConfig, limparCacheSettings, FRETE_GBI_DEFAULT } from 'services/settingsService';
 
-// ─── Regra de frete das entregas em GBI ─────────────────────────────────────
-// Frete calculado POR ITEM: 5% sobre cimento, 3% sobre os demais itens;
-// o frete do pedido é a soma dos itens.
-export const FRETE_GBI = { Cimento: 0.05, Outros: 0.03 };
-export const CATEGORIAS_GBI = [
-    { value: 'Cimento', label: 'Cimento (5%)' },
-    { value: 'Outros',  label: 'Demais itens (3%)' },
+// ─── Regra de frete das entregas em Guanambi (GBI) ──────────────────────────
+// Frete calculado POR ITEM: % sobre cimento e % sobre os demais itens (padrão 5% e 3%,
+// editáveis pelo admin em Configurações); o frete do pedido é a soma dos itens.
+// Os percentuais ficam num objeto compartilhado, atualizado por usePercentuaisGbi().
+export const FRETE_GBI = { Cimento: FRETE_GBI_DEFAULT.cimento / 100, Outros: FRETE_GBI_DEFAULT.outros / 100 };
+
+/** Atualiza os percentuais (em %, ex.: 5 e 3) usados por calcularFreteGbi. */
+export function setPercentuaisGbi({ cimento, outros }) {
+    FRETE_GBI.Cimento = Number(cimento) / 100;
+    FRETE_GBI.Outros = Number(outros) / 100;
+}
+const fmtPct = f => `${Number((f * 100).toFixed(2)).toLocaleString('pt-BR')}%`;
+/** Rótulo do percentual atual: 'Cimento' → '5%', demais → '3%'. */
+export const rotuloPctGbi = cat => fmtPct(cat === 'Cimento' ? FRETE_GBI.Cimento : FRETE_GBI.Outros);
+/** Opções do select de categoria, com o percentual vigente. */
+export const categoriasGbi = () => [
+    { value: 'Cimento', label: `Cimento (${rotuloPctGbi('Cimento')})` },
+    { value: 'Outros',  label: `Demais itens (${rotuloPctGbi('Outros')})` },
 ];
+
+/** Carrega os percentuais configurados e re-renderiza quem usa quando o admin altera. */
+export function usePercentuaisGbi() {
+    const [pct, setPct] = useState({ cimento: FRETE_GBI.Cimento * 100, outros: FRETE_GBI.Outros * 100 });
+    const load = useCallback(async () => {
+        try {
+            const cfg = await fetchFreteGbiConfig();
+            setPercentuaisGbi(cfg);
+            setPct(cfg);
+        } catch { /* mantém os valores atuais (padrão 5% / 3%) */ }
+    }, []);
+    useEffect(() => {
+        load();
+        const unsub = subscribeTabela('app_settings', () => { limparCacheSettings(); load(); });
+        return () => unsub && unsub();
+    }, [load]);
+    return pct;
+}
+
 export const STATUS_GBI = ['Pendente', 'Parcial', 'Entregue', 'Cancelado'];
 export const STATUS_GBI_CORES = {
     Pendente:  { bg: '#FEF3C7', text: '#B45309' },

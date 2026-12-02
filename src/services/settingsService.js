@@ -275,3 +275,48 @@ export function useBonusCaminhaoConfig() {
 
     return { bonusCaminhaoConfig: config, loadingBonusCaminhaoConfig: loading, reloadBonusCaminhaoConfig: load };
 }
+
+// ── Percentuais de frete das Entregas em Guanambi (GBI) ───────────────────────
+// Guardados em % (5 = 5%). O admin edita em Admin → Configurações.
+export const FRETE_GBI_KEY = 'frete_gbi_percentuais';
+export const FRETE_GBI_DEFAULT = { cimento: 5, outros: 3 };
+
+export async function fetchFreteGbiConfig() {
+    const value = await fetchSetting(FRETE_GBI_KEY, FRETE_GBI_DEFAULT);
+    const ok = v => Number.isFinite(Number(v)) && Number(v) >= 0;
+    return {
+        cimento: ok(value?.cimento) ? Number(value.cimento) : FRETE_GBI_DEFAULT.cimento,
+        outros:  ok(value?.outros)  ? Number(value.outros)  : FRETE_GBI_DEFAULT.outros,
+    };
+}
+
+export async function saveFreteGbiConfig({ cimento, outros }, userId = null) {
+    return saveSetting(FRETE_GBI_KEY, { cimento: Number(cimento), outros: Number(outros) }, userId);
+}
+
+// ── Lembrete nas telas dos motoristas (checklist e demais lançamentos) ───────
+// Admin liga/desliga em Admin → Configurações. Padrão: ligado.
+export const LEMBRETE_MOTORISTA_KEY = 'lembrete_motoristas';
+
+export async function fetchLembreteMotoristaConfig() {
+    const value = await fetchSetting(LEMBRETE_MOTORISTA_KEY, { enabled: true });
+    return { enabled: value?.enabled !== false };
+}
+export async function saveLembreteMotoristaConfig({ enabled }, userId = null) {
+    return saveSetting(LEMBRETE_MOTORISTA_KEY, { enabled: !!enabled }, userId);
+}
+
+/** { carregado, enabled } — enquanto não carrega (ou se falhar) o lembrete fica oculto, sem piscar. */
+export function useLembreteMotoristaAtivo() {
+    const [estado, setEstado] = useState({ carregado: false, enabled: false });
+    const load = useCallback(async () => {
+        try { const c = await fetchLembreteMotoristaConfig(); setEstado({ carregado: true, enabled: c.enabled }); }
+        catch { /* mantém oculto */ }
+    }, []);
+    useEffect(() => {
+        load();
+        const unsub = subscribeTabela('app_settings', aoMudarSettings(load));
+        return () => unsub && unsub();
+    }, [load]);
+    return estado;
+}

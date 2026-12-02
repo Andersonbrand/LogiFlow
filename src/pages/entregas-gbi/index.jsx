@@ -7,7 +7,7 @@ import { NavigationBar, BreadcrumbTrail, AppIcon as Icon, Button, Toast, useConf
 import { fetchMotoristasCaminhao, fetchEmpresas } from 'services/carretas';
 import { fetchCaminhoesPlacas } from 'services/vehicleService';
 import { fetchMaterials } from 'services/materialService';
-import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
 import ModalEntregaGbi from './components/ModalEntregaGbi';
 import DashboardGbi from './components/DashboardGbi';
 import ModalBaixaGbi from './components/ModalBaixaGbi';
@@ -35,12 +35,13 @@ const statusDoGrupo = rows => {
 };
 const mesAtual = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; };
 
-/** Painel de Entregas em GBI — pedidos, motoristas/placas e frete (5% cimento · 3% demais, por item). */
+/** Painel de Entregas em Guanambi — pedidos, motoristas/placas e frete (% de cimento e de demais itens editáveis em Admin → Configurações). */
 export default function EntregasGbi() {
     const { profile } = useAuth();
     const { toast, showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirm();
     const filtroData = useFiltroMesPeriodo(mesAtual());
+    const pctGbi = usePercentuaisGbi(); // carrega os % configurados pelo admin e re-renderiza ao mudar
 
     const [entregas, setEntregas] = useState([]);
     const [motoristas, setMotoristas] = useState([]);
@@ -118,7 +119,7 @@ export default function EntregasGbi() {
             cimento: calc.reduce((s, c) => s + c.freteCimento, 0),
             outros: calc.reduce((s, c) => s + c.freteOutros, 0),
         };
-    }, [filtradas]);
+    }, [filtradas, pctGbi]);
 
     const nomesMotoristas = useMemo(() => [...new Set(entregas.flatMap(e => (e.motoristas || []).map(m => m.nome)).filter(Boolean))].sort(), [entregas]);
 
@@ -205,7 +206,7 @@ export default function EntregasGbi() {
     const cards = [
         { l: 'Pedidos', v: resumo.pedidos, c: '#1D4ED8', bg: '#EFF6FF', i: 'Package' },
         { l: 'Valor dos pedidos', v: BRL(resumo.valor), c: '#065F46', bg: '#D1FAE5', i: 'DollarSign' },
-        { l: 'Frete — cimento (5%)', v: BRL(resumo.cimento), c: '#B45309', bg: '#FEF9C3', i: 'Truck' },
+        { l: `Frete — cimento (${rotuloPctGbi('Cimento')})`, v: BRL(resumo.cimento), c: '#B45309', bg: '#FEF9C3', i: 'Truck' },
         { l: 'Frete — demais (3%)', v: BRL(resumo.outros), c: '#7C3AED', bg: '#EDE9FE', i: 'Truck' },
         { l: 'Frete total', v: BRL(resumo.frete), c: '#BE123C', bg: '#FFE4E6', i: 'Wallet' },
     ];
@@ -218,7 +219,7 @@ export default function EntregasGbi() {
                     <BreadcrumbTrail className="mb-4" />
                     <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
                         <div>
-                            <h1 className="font-heading font-bold text-xl sm:text-2xl" style={{ color: 'var(--color-text-primary)' }}>Entregas em GBI</h1>
+                            <h1 className="font-heading font-bold text-xl sm:text-2xl" style={{ color: 'var(--color-text-primary)' }}>Entregas em Guanambi</h1>
                         </div>
                         <div className="flex gap-2">
                             <button onClick={exportar} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>
