@@ -70,7 +70,7 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
         );
         const btn = { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', height: 32, borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 12 };
         return (
-            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', backgroundColor: '#1a1a1a' }}>
+            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', backgroundColor: '#1f2937' }}>
                 <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '8px 16px', backgroundColor: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.4)' }}>
                     <span style={{ color: '#9CA3AF', fontSize: 13 }}>Prévia da impressão — {previa.rotulo}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -82,7 +82,12 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
                         <button onClick={onClose} title="Fechar" style={{ ...btn, width: 32, padding: 0, justifyContent: 'center', backgroundColor: '#374151', color: '#D1D5DB', fontSize: 18 }}>✕</button>
                     </div>
                 </div>
-                <iframe ref={iframeRef} title="Prévia da impressão" srcDoc={html} style={{ flex: 1, border: 'none', width: '100%', backgroundColor: '#fff' }} />
+                {/* "Folha" centralizada sobre fundo cinza: a prévia não encosta nas bordas da tela */}
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center', padding: '20px 16px', backgroundColor: '#374151', overflow: 'auto' }}>
+                    <div style={{ width: '100%', maxWidth: 1040, height: '100%', backgroundColor: '#fff', borderRadius: 6, boxShadow: '0 8px 30px rgba(0,0,0,.45)', overflow: 'hidden' }}>
+                        <iframe ref={iframeRef} title="Prévia da impressão" srcDoc={html} style={{ border: 'none', width: '100%', height: '100%', backgroundColor: '#fff', display: 'block' }} />
+                    </div>
+                </div>
             </div>
         );
     }

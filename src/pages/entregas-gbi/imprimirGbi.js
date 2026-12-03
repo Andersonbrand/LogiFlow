@@ -104,6 +104,12 @@ table.mini { width: auto; min-width: 260px; } table.mini th { background: #E2E8F
 table.mini tr.tot td { font-weight: bold; background: #EFF6FF; }
 .assin { display: flex; justify-content: space-between; margin-top: 34px; font-size: 10px; } .assin div:first-child { border-top: 1px solid #111; padding-top: 3px; width: 280px; }
 thead { display: table-header-group; } tr { page-break-inside: avoid; }
+/* Só na tela (prévia): margem interna e separação entre empresas — na impressão vale a margem do @page */
+@media screen {
+  body { padding: 28px 32px; }
+  section.empresa { margin-bottom: 36px; padding-bottom: 28px; border-bottom: 2px dashed #CBD5E1; }
+  section.empresa:last-child { border-bottom: none; margin-bottom: 0; }
+}
 `;
 
 /**

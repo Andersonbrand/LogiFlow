@@ -123,6 +123,25 @@ function Spinner() {
 
 function ErrorBox({ msg, info }) {
     const [copiado, setCopiado] = useState(false);
+    // Cadastro desativado pelo administrador: mensagem clara, sem aspecto de "erro do sistema"
+    if (msg === 'Cadastro Desativado') {
+        return (
+            <div className="flex items-start gap-3 px-4 py-4 rounded-xl" style={{ backgroundColor: '#FFF7ED', border: '1px solid #FED7AA' }}>
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#FFEDD5' }}>
+                    <Icon name="UserX" size={18} color="#C2410C" />
+                </div>
+                <div className="min-w-0">
+                    <p className="text-sm font-bold" style={{ color: '#9A3412' }}>Cadastro Desativado</p>
+                    <p className="text-sm mt-1 leading-relaxed" style={{ color: '#9A3412' }}>
+                        Seu acesso ao LogiFlow está desativado no momento. Seus dados e registros continuam guardados.
+                    </p>
+                    <p className="text-sm mt-1 leading-relaxed" style={{ color: '#9A3412' }}>
+                        Para voltar a entrar, fale com o <strong>administrador do sistema</strong> e peça a reativação do seu cadastro.
+                    </p>
+                </div>
+            </div>
+        );
+    }
     const copiar = async () => {
         const texto = `LogiFlow — erro de acesso\nCódigo: ${info.codigo}\nHora: ${info.hora}\nDetalhe técnico: ${info.tecnico}\nNavegador: ${navigator.userAgent}`;
         try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* sem permissão de área de transferência */ }
