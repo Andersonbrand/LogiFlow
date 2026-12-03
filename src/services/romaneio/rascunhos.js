@@ -62,6 +62,10 @@ export async function createRascunho(romaneio, itens = []) {
     if (error) throw falha('Gravar rascunho', error);
     const romId = romData.id;
 
+    // O rascunho é gravado em 3 etapas (romaneio → pedidos → itens). Se uma etapa falhar (rede lenta,
+    // timeout do banco...), desfaz o que já foi gravado — antes ficava um rascunho "vazio" no banco
+    // (com frete/valor mas sem pedidos), e cada nova tentativa do usuário criava mais um.
+    try {
     const pedidosMeta = romaneio._pedidos || [];
     const pedidoIdMap = {};
     if (pedidosMeta.length > 0) {
@@ -88,7 +92,20 @@ export async function createRascunho(romaneio, itens = []) {
         );
         if (ie) throw falha('Gravar itens do rascunho', ie);
     }
+    } catch (err) {
+        await desfazerRascunho(romId);
+        throw new Error(`${err.message} — o rascunho NÃO foi criado, tente salvar novamente.`);
+    }
     return fetchRomaneioById(romId);
+}
+
+/** Remove um rascunho gravado pela metade (melhor esforço: filhos antes do pai). */
+async function desfazerRascunho(romId) {
+    try {
+        await supabase.from('romaneio_itens').delete().eq('romaneio_id', romId);
+        await supabase.from('romaneio_pedidos').delete().eq('romaneio_id', romId);
+        await supabase.from('romaneios').delete().eq('id', romId);
+    } catch (e) { console.error('[Rascunho] Não foi possível desfazer o rascunho incompleto', romId, e); }
 }
 
 export async function updateRascunho(id, romaneio, itens) {
@@ -98,6 +115,13 @@ export async function updateRascunho(id, romaneio, itens) {
     const { data: romAntes } = await supabase.from('romaneios')
         .select('custo_motorista, diaria_criada_em').eq('id', id).single();
 
+    // Cópia dos pedidos/itens atuais: se a regravação falhar no meio (rede/timeout), restaura — antes o
+    // rascunho ficava sem pedidos e itens depois de um "Erro ao salvar".
+    const [{ data: pedidosAntes }, { data: itensAntes }] = await Promise.all([
+        supabase.from('romaneio_pedidos').select('*').eq('romaneio_id', id),
+        supabase.from('romaneio_itens').select('*').eq('romaneio_id', id),
+    ]);
+    try {
     // Mesma ordem de updateRomaneio: itens (filhos) antes de pedidos (pais),
     // pois romaneio_itens.pedido_id referencia romaneio_pedidos.id.
     const { error: delItensErr } = await supabase.from('romaneio_itens').delete().eq('romaneio_id', id);
@@ -149,7 +173,21 @@ export async function updateRascunho(id, romaneio, itens) {
         sugestao_veiculo: romaneio.sugestao_veiculo || null,
     })).eq('id', id);
     if (error) throw falha('Atualizar dados do rascunho', error);
+    } catch (err) {
+        await restaurarFilhos(id, pedidosAntes, itensAntes);
+        throw new Error(`${err.message} — as alterações NÃO foram salvas; o rascunho voltou ao que estava.`);
+    }
     return fetchRomaneioById(id);
+}
+
+/** Regrava os pedidos/itens que existiam antes de uma edição que falhou (melhor esforço). */
+async function restaurarFilhos(id, pedidos, itens) {
+    try {
+        await supabase.from('romaneio_itens').delete().eq('romaneio_id', id);
+        await supabase.from('romaneio_pedidos').delete().eq('romaneio_id', id);
+        if (pedidos?.length) await supabase.from('romaneio_pedidos').insert(pedidos);
+        if (itens?.length) await supabase.from('romaneio_itens').insert(itens);
+    } catch (e) { console.error('[Rascunho] Não foi possível restaurar o rascunho', id, e); }
 }
 
 export async function deleteRascunho(id) {

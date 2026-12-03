@@ -11,6 +11,7 @@ export default function RascunhoCard({ r, onEdit, onDelete, onPromover }) {
     const pesoTotal  = itens.reduce((s, i) => s + (Number(i.peso_total) || 0), 0);
     const freteTotal = Number(r.valor_frete_calculado || r.valor_frete || 0);
     const valorCarga = Number(r.valor_total_carga || 0);
+    const incompleto = pedidos.length === 0 && itens.length === 0; // gravado pela metade (falha de rede) — sem pedidos nem itens
 
     return (
         <div className="bg-white rounded-2xl border shadow-sm overflow-hidden" style={{ borderColor: '#FDE68A' }}>
@@ -38,6 +39,13 @@ export default function RascunhoCard({ r, onEdit, onDelete, onPromover }) {
                     </button>
                 </div>
             </div>
+
+            {incompleto && (
+                <div className="mx-5 mt-4 flex items-start gap-2 px-3 py-2 rounded-lg text-xs" style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}>
+                    <Icon name="AlertTriangle" size={14} color="#DC2626" className="flex-shrink-0 mt-0.5" />
+                    <span><strong>Rascunho incompleto:</strong> sem pedidos nem materiais — provavelmente o salvamento falhou no meio. Exclua este rascunho e refaça (ou clique em Editar e preencha de novo).</span>
+                </div>
+            )}
 
             {/* Badges resumo */}
             <div className="px-5 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3">

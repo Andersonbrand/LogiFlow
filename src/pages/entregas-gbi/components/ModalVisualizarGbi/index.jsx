@@ -56,6 +56,8 @@ export default function ModalVisualizarGbi({ rows = [], onClose, onEditar, onBai
                                 <span className="font-bold font-data" style={{ color: '#6D28D9' }}>{rows.length > 1 ? `Pedido ${idx + 1} — ` : ''}Nº {e.numero_pedido}</span>
                                 {e.empresa && <span className="text-xs font-semibold" style={{ color: '#1D4ED8' }}>{e.empresa}</span>}
                                 <span className="text-sm">{e.cliente || 'Sem cliente'}{e.cidade ? <span style={{ color: 'var(--color-muted-foreground)' }}> · {e.cidade}</span> : ''}</span>
+                                {e.data_pedido && <span className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>Pedido em {FMT(e.data_pedido)}</span>}
+                                {e.forma_pagamento && <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ backgroundColor: '#ECFDF5', color: '#047857' }}>💳 {e.forma_pagamento}</span>}
                                 {e.alerta && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: '#DC2626', color: '#fff' }}>🚨 ALERTA</span>}
                                 <div className="ml-auto flex items-center gap-2">
                                     {onStatus ? (

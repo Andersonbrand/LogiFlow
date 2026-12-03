@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ModalOverlay, ModalHeader, Field, AppIcon as Icon, Button, PrettySelect, SearchableSelect } from 'components';
+import { useFormasPagamentoGbi } from 'services/settingsService';
 import { categoriasGbi, rotuloPctGbi, usePercentuaisGbi, STATUS_GBI, UNIDADES_GBI, calcularFreteGbi, detectarCategoriaGbi } from 'services/entregasGbiService';
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
@@ -10,7 +11,7 @@ const hoje = () => new Date().toISOString().split('T')[0];
 let _seq = 0;
 const key = () => `gbi-${Date.now()}-${++_seq}`;
 const novoItem = () => ({ material_id: '', descricao: '', quantidade: '1', unidade: 'sc', categoria: 'Outros', valor: '', _manual: false });
-const novoPedido = () => ({ _key: key(), numero_pedido: '', empresa: '', cliente: '', cidade: 'Guanambi', observacoes: '', itens: [novoItem()] });
+const novoPedido = () => ({ _key: key(), numero_pedido: '', data_pedido: hoje(), forma_pagamento: '', empresa: '', cliente: '', cidade: 'Guanambi', observacoes: '', itens: [novoItem()] });
 const novoMot = () => ({ motorista_id: '', nome: '', placa: '' });
 
 // ─── Linha de material (catálogo de Materiais) ───────────────────────────────
@@ -72,6 +73,7 @@ function ItemGbiRow({ item, index, materiais, calc, onUpdate, onRemove }) {
 function PedidoCardGbi({ pedido, index, materiais, empresas, onUpdate, onRemove, podeRemover, defaultAberto }) {
     const [aberto, setAberto] = useState(defaultAberto);
     const pctGbi = usePercentuaisGbi();
+    const formasPagamento = useFormasPagamentoGbi();
     const calc = useMemo(() => calcularFreteGbi(pedido.itens), [pedido.itens, pctGbi]);
     const patch = p => onUpdate(index, p);
     const setItem = (i, p) => patch({ itens: pedido.itens.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -100,6 +102,14 @@ function PedidoCardGbi({ pedido, index, materiais, empresas, onUpdate, onRemove,
                         <Field label="Nº do pedido" required><input value={pedido.numero_pedido} onChange={e => patch({ numero_pedido: e.target.value })} className={inputCls} style={inputStyle} placeholder="Ex: 43601" /></Field>
                         <Field label="Cliente"><input value={pedido.cliente} onChange={e => patch({ cliente: e.target.value })} className={inputCls} style={inputStyle} placeholder="Nome do cliente" /></Field>
                         <Field label="Cidade / bairro"><input value={pedido.cidade} onChange={e => patch({ cidade: e.target.value })} className={inputCls} style={inputStyle} /></Field>
+                        <Field label="Data do pedido"><input type="date" value={pedido.data_pedido || ''} onChange={e => patch({ data_pedido: e.target.value })} className={inputCls} style={inputStyle} /></Field>
+                        <Field label="Forma de pagamento">
+                            <PrettySelect value={pedido.forma_pagamento || ''} onChange={e => patch({ forma_pagamento: e.target.value })} className={inputCls} style={inputStyle}>
+                                <option value="">Selecione...</option>
+                                {formasPagamento.map(f => <option key={f} value={f}>{f}</option>)}
+                                {pedido.forma_pagamento && !formasPagamento.includes(pedido.forma_pagamento) && <option value={pedido.forma_pagamento}>{pedido.forma_pagamento} (removida da lista)</option>}
+                            </PrettySelect>
+                        </Field>
                     </div>
 
                     <div>
@@ -142,7 +152,7 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
         motoristas: (entrega?.motoristas || []).length ? entrega.motoristas : [novoMot()],
     }));
     const [pedidos, setPedidos] = useState(() => (edit ? grupo.map(e => ({
-        _key: key(), _id: e.id, _status: e.status, numero_pedido: e.numero_pedido || '', empresa: e.empresa || '', cliente: e.cliente || '', cidade: e.cidade || '',
+        _key: key(), _id: e.id, _status: e.status, numero_pedido: e.numero_pedido || '', data_pedido: e.data_pedido || '', forma_pagamento: e.forma_pagamento || '', empresa: e.empresa || '', cliente: e.cliente || '', cidade: e.cidade || '',
         observacoes: e.observacoes || '',
         itens: (e.itens || []).length ? e.itens.map(i => ({
             material_id: i.material_id || '', descricao: i.descricao || '', quantidade: String(i.quantidade ?? '1'), unidade: i.unidade || 'sc',
@@ -176,7 +186,7 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
         const lista = pedidos.map(p => ({
             ...form, motoristas: mots, _id: p._id,
             status: p._id && multiEdit ? p._status : form.status,
-            numero_pedido: p.numero_pedido, empresa: p.empresa, cliente: p.cliente, cidade: p.cidade, observacoes: p.observacoes,
+            numero_pedido: p.numero_pedido, data_pedido: p.data_pedido || null, forma_pagamento: p.forma_pagamento || '', empresa: p.empresa, cliente: p.cliente, cidade: p.cidade, observacoes: p.observacoes,
             itens: p.itens.filter(x => x.descricao.trim() || Number(x.valor) > 0).map(({ _manual, ...x }) => ({ ...x, quantidade: Number(x.quantidade) || 0 })),
         }));
         setSaving(true);
@@ -186,7 +196,7 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
 
     return (
         <ModalOverlay xwide onClose={onClose}>
-            <ModalHeader title={edit ? (multiEdit ? `Editar lançamento — ${grupo.length} pedidos` : `Editar pedido ${entrega.numero_pedido}`) : 'Nova entrega — GBI'} icon="Package" onClose={onClose} />
+            <ModalHeader title={edit ? (multiEdit ? `Editar lançamento — ${grupo.length} pedidos` : `Editar pedido ${entrega.numero_pedido}`) : 'Nova entrega — Guanambi'} icon="Package" onClose={onClose} />
             <div className="p-5 space-y-5 overflow-y-auto flex-1">
                 {/* Bloco 1 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

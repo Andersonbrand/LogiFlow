@@ -71,10 +71,12 @@ export function calcularFreteGbi(itens = []) {
     };
 }
 
-export async function fetchEntregasGbi({ dataInicio, dataFim } = {}) {
-    let q = supabase.from('entregas_gbi').select('*').order('data_entrega', { ascending: false }).order('created_at', { ascending: false });
-    if (dataInicio) q = q.gte('data_entrega', dataInicio);
-    if (dataFim) q = q.lte('data_entrega', dataFim);
+/** campo: coluna de data usada no filtro — 'data_entrega' (padrão) ou 'data_pedido'. */
+export async function fetchEntregasGbi({ dataInicio, dataFim, campo = 'data_entrega' } = {}) {
+    const col = campo === 'data_pedido' ? 'data_pedido' : 'data_entrega';
+    let q = supabase.from('entregas_gbi').select('*').order(col, { ascending: false }).order('created_at', { ascending: false });
+    if (dataInicio) q = q.gte(col, dataInicio);
+    if (dataFim) q = q.lte(col, dataFim);
     const { data, error } = await q;
     if (error) throw error;
     return data || [];

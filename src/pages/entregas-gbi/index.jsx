@@ -14,6 +14,7 @@ import ModalBaixaGbi from './components/ModalBaixaGbi';
 import ModalVisualizarGbi from './components/ModalVisualizarGbi';
 import ModalBaixaLancamentoGbi from './components/ModalBaixaLancamentoGbi';
 import { exportarGbiExcel } from './exportGbi';
+import ModalImpressaoGbi from './components/ModalImpressaoGbi';
 
 const BRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const FMT = d => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('pt-BR') : '—');
@@ -59,6 +60,7 @@ export default function EntregasGbi() {
     const [modal, setModal] = useState(null); // { data? }
     const [popover, setPopover] = useState(null); // { id, top, left } — painel com os pedidos de um registro
     const [baixaGrupo, setBaixaGrupo] = useState(null); // id do registro (lançamento) com vários pedidos
+    const [imprimirAberto, setImprimirAberto] = useState(false);
     const [visualizar, setVisualizar] = useState(null); // id do lançamento (lancamento_id ou id do pedido avulso)
 
     const { inicio, fim } = filtroData.intervalo;
@@ -128,6 +130,8 @@ export default function EntregasGbi() {
             const calc = calcularFreteGbi(form.itens);
             return {
                 numero_pedido: form.numero_pedido.trim(),
+                data_pedido: form.data_pedido || null,
+                forma_pagamento: (form.forma_pagamento || '').trim() || null,
                 empresa: (form.empresa || '').trim() || null,
                 cliente: (form.cliente || '').trim() || null,
                 cidade: (form.cidade || '').trim() || null,
@@ -222,6 +226,9 @@ export default function EntregasGbi() {
                             <h1 className="font-heading font-bold text-xl sm:text-2xl" style={{ color: 'var(--color-text-primary)' }}>Entregas em Guanambi</h1>
                         </div>
                         <div className="flex gap-2">
+                            <button onClick={() => setImprimirAberto(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>
+                                <Icon name="Printer" size={14} /> Imprimir
+                            </button>
                             <button onClick={exportar} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>
                                 <Icon name="FileDown" size={14} /> Exportar
                             </button>
@@ -331,7 +338,7 @@ export default function EntregasGbi() {
                                                         )}
                                                         {alerta && <span className="mt-1 ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: '#DC2626', color: '#fff' }}>🚨 ALERTA</span>}
                                                     </td>
-                                                    <td className="px-3 py-3 hidden sm:table-cell text-xs">{FMT(e.data_entrega)}</td>
+                                                    <td className="px-3 py-3 hidden sm:table-cell text-xs">{FMT(e.data_entrega)}{e.data_pedido && <span className="block text-[10px]" style={{ color: 'var(--color-muted-foreground)' }}>Pedido: {FMT(e.data_pedido)}</span>}</td>
                                                     <td className="px-3 py-3 hidden md:table-cell">
                                                         {empresasG.length > 0 && <span className="block text-[11px] font-semibold" style={{ color: '#1D4ED8' }}>{empresasG.join(' + ')}</span>}
                                                         {clientes.join(' · ') || '—'}
@@ -377,6 +384,7 @@ export default function EntregasGbi() {
                     )}
                 </div>
             </main>
+            {imprimirAberto && <ModalImpressaoGbi empresas={nomesEmpresas} empresaInicial={filtroEmpresa} onClose={() => setImprimirAberto(false)} showToast={showToast} />}
             {modal && <ModalEntregaGbi grupo={modal.grupo || []} motoristas={motoristas} placas={placas} materiais={materiais} empresas={nomesEmpresas} onClose={() => setModal(null)} onSave={salvar} />}
             {visualizar && (() => {
                 const rows = entregas.filter(x => (x.lancamento_id || x.id) === visualizar);
