@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from 'context/AuthContext';
 import { useToast } from 'hooks/useToast';
-import { fetchAllUsers, updateUserProfile, createDriverUser, deleteDriverUser } from 'services/userService';
+import { fetchAllUsers, updateUserProfile, createDriverUser, deleteDriverUser, setUsuarioAtivo } from 'services/userService';
 import { fetchRomaneiosResumo, aprovarRomaneio, reprovarRomaneio } from 'services/romaneio';
 import { subscribeTabela, supabase } from 'services/supabaseClient';
 import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
@@ -46,7 +46,7 @@ export default function AdminPanel() {
         setLoading(true);
         try {
             const [u, rom] = await Promise.all([
-                fetchAllUsers(),
+                fetchAllUsers({ incluirDesativados: true }),
                 fetchRomaneiosResumo(),
             ]);
             setUsers(u || []);
@@ -86,6 +86,21 @@ export default function AdminPanel() {
             showToast('Permissão atualizada!', 'success');
         } catch (err) {
             showToast('Erro: ' + err.message, 'error');
+        }
+    };
+
+    // Desativa/ativa o cadastro SEM excluir: o histórico fica intacto e o usuário volta a acessar quando reativado
+    const handleToggleAtivo = async (u) => {
+        const desativar = u.ativo !== false;
+        if (desativar && u.id === profile?.id) { showToast('Você não pode desativar o seu próprio cadastro.', 'error'); return; }
+        if (desativar && !window.confirm(`Desativar o cadastro de ${u.name || u.email}?\n\nEle não conseguirá mais entrar no LogiFlow ("Cadastro Desativado"). Nada é excluído e você pode reativar quando quiser.`)) return;
+        try {
+            await setUsuarioAtivo(u.id, !desativar);
+            setUsers(prev => prev.map(x => x.id === u.id ? { ...x, ativo: !desativar } : x));
+            showToast(desativar ? 'Cadastro desativado.' : 'Cadastro reativado.', 'success');
+        } catch (err) {
+            const falta = /admin_definir_ativo|function .* does not exist|schema cache/i.test(err.message || '');
+            showToast('Erro: ' + err.message + (falta ? ' — rode a migration 20261203_cadastro_desativado.sql no Supabase.' : ''), 'error');
         }
     };
 
@@ -139,7 +154,7 @@ export default function AdminPanel() {
             showToast('Usuário criado com sucesso!', 'success');
             setCriandoUsuario(false);
             setNovoUsuarioForm(NOVO_USUARIO_VAZIO);
-            const data = await fetchAllUsers();
+            const data = await fetchAllUsers({ incluirDesativados: true });
             setUsers(data);
         } catch (err) {
             const msg = String(err?.message || '');
@@ -261,6 +276,8 @@ export default function AdminPanel() {
                     NOVO_USUARIO_VAZIO={NOVO_USUARIO_VAZIO}
                     handleAbrirEdicaoUsuario={handleAbrirEdicaoUsuario}
                     handleRoleChange={handleRoleChange}
+                    handleToggleAtivo={handleToggleAtivo}
+                    meuId={profile?.id}
                     setConfirmarExclusaoUsuario={setConfirmarExclusaoUsuario}
                     setCriandoUsuario={setCriandoUsuario}
                     setNovoUsuarioForm={setNovoUsuarioForm}

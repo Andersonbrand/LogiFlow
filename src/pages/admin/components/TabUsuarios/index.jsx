@@ -14,7 +14,7 @@ function getRoleKey(u) {
 }
 
 // ─── tab === 'usuarios' ───
-export default function TabUsuarios({ NOVO_USUARIO_VAZIO, handleAbrirEdicaoUsuario, handleRoleChange, setConfirmarExclusaoUsuario, setCriandoUsuario, setNovoUsuarioForm, users }) {
+export default function TabUsuarios({ NOVO_USUARIO_VAZIO, handleAbrirEdicaoUsuario, handleRoleChange, handleToggleAtivo, meuId, setConfirmarExclusaoUsuario, setCriandoUsuario, setNovoUsuarioForm, users }) {
     return (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2">
@@ -41,9 +41,9 @@ export default function TabUsuarios({ NOVO_USUARIO_VAZIO, handleAbrirEdicaoUsuar
                                         {users.length === 0 ? (
                                             <tr><td colSpan={5} className="text-center py-8 text-slate-400">Nenhum usuário encontrado</td></tr>
                                         ) : users.map(u => (
-                                            <tr key={u.id} className="hover:bg-slate-50">
+                                            <tr key={u.id} className="hover:bg-slate-50" style={u.ativo === false ? { opacity: 0.6, backgroundColor: '#FEF2F2' } : undefined}>
                                                 <td className="px-4 py-3">
-                                                    <p className="font-medium text-slate-800 text-xs">{u.name || '—'}</p>
+                                                    <p className="font-medium text-slate-800 text-xs">{u.name || '—'}{u.ativo === false && <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Desativado</span>}</p>
                                                     {u.email && <p className="text-slate-400 text-xs sm:hidden truncate max-w-[160px]">{u.email}</p>}
                                                 </td>
                                                 <td className="px-4 py-3 hidden sm:table-cell">
@@ -81,6 +81,13 @@ export default function TabUsuarios({ NOVO_USUARIO_VAZIO, handleAbrirEdicaoUsuar
                                                         title="Editar usuário">
                                                         <Icon name="Pencil" size={16} color="currentColor" />
                                                     </button>
+                                                    {u.id !== meuId && (
+                                                        <button onClick={() => handleToggleAtivo(u)}
+                                                            className={`p-1.5 rounded-lg transition-colors ${u.ativo === false ? 'hover:bg-green-50 text-green-600' : 'hover:bg-orange-50 text-slate-400 hover:text-orange-600'}`}
+                                                            title={u.ativo === false ? 'Reativar cadastro' : 'Desativar cadastro (sem excluir)'}>
+                                                            <Icon name={u.ativo === false ? 'UserCheck' : 'UserX'} size={16} color="currentColor" />
+                                                        </button>
+                                                    )}
                                                     <button onClick={() => setConfirmarExclusaoUsuario(u)}
                                                         className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
                                                         title="Excluir usuário">

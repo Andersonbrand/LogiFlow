@@ -9,7 +9,13 @@ export async function fetchUserProfile(userId) {
     return data;
 }
 
-export async function fetchAllUsers() {
+/** Por padrão NÃO traz cadastros desativados (listas de escolha). O admin → Usuários passa incluirDesativados:true. */
+export async function fetchAllUsers({ incluirDesativados = false } = {}) {
+    const lista = await buscarTodosUsuarios();
+    return incluirDesativados ? lista : (lista || []).filter(u => u.ativo !== false);
+}
+
+async function buscarTodosUsuarios() {
     // Tenta buscar via RPC que une user_profiles + auth.users (retorna email)
     // Só funciona para admins — SECURITY DEFINER verifica o role internamente.
     try {
@@ -214,6 +220,7 @@ export async function fetchDriverProfiles() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('*')
+        .neq('ativo', false) // cadastro desativado não aparece na lista
         .in('role', ['motorista', 'mecanico'])
         .order('name');
     if (error) throw error;

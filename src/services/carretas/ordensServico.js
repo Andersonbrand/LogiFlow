@@ -111,6 +111,7 @@ export async function fetchMecanicos() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, assinatura_digital')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'mecanico')
         .order('name');
     if (error) throw error;

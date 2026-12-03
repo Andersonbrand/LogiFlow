@@ -700,6 +700,7 @@ export async function fetchCarreteiros() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, assinatura_digital')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'motorista')
         .eq('tipo_veiculo', 'carreta')
         .order('name', { ascending: true });
@@ -711,6 +712,7 @@ export async function fetchTodosMotoristas() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, is_terceiro')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'motorista')
         .order('name', { ascending: true });
     if (error) throw error;
@@ -948,6 +950,7 @@ export async function fetchMecanicos() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, assinatura_digital')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'mecanico')
         .order('name');
     if (error) throw error;
@@ -1193,6 +1196,7 @@ export async function fetchMotoristasCaminhao() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, assinatura_digital')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'motorista')
         .or('tipo_veiculo.neq.carreta,tipo_veiculo.is.null')
         .order('name', { ascending: true });
@@ -1833,6 +1837,7 @@ export async function fetchMotoristasProprios() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, is_terceiro')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .in('role', ['motorista', 'carreteiro'])
         .neq('is_terceiro', true)
         .order('name', { ascending: true });
@@ -1845,6 +1850,7 @@ export async function fetchCarreteirosPropriosOnly() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, is_terceiro')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'motorista')
         .eq('tipo_veiculo', 'carreta')
         .neq('is_terceiro', true)
@@ -1858,6 +1864,7 @@ export async function fetchMotoristasTerceiros() {
     const { data, error } = await supabase
         .from('user_profiles')
         .select('id, name, role, tipo_veiculo, is_terceiro')
+        .neq('ativo', false) // cadastro desativado não aparece nas listas
         .eq('role', 'motorista')
         .eq('is_terceiro', true)
         .order('name', { ascending: true });

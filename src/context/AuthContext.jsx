@@ -1,8 +1,17 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
-import { resetLicenseNotice } from 'utils/licenseNotice';
 
 const AuthContext = createContext({});
+
+export const CADASTRO_DESATIVADO = 'Cadastro Desativado';
+
+/** Cadastro desativado pelo admin: encerra a sessão e deixa o aviso para a tela de login. */
+async function expulsarSeDesativado(p) {
+    if (p?.ativo !== false) return false;
+    try { sessionStorage.setItem('logiflow:motivo-saida', JSON.stringify({ texto: CADASTRO_DESATIVADO, tipo: 'desativado', ts: Date.now() })); } catch { /* ignore */ }
+    try { await supabase.auth.signOut(); } catch { /* ignore */ }
+    return true;
+}
 
 async function getOrCreateProfile(user) {
     if (!user) return null;
@@ -43,6 +52,7 @@ export function AuthProvider({ children }) {
             userIdRef.current = u?.id ?? null;
             if (u) {
                 const p = await getOrCreateProfile(u);
+                if (await expulsarSeDesativado(p)) { setUser(null); userIdRef.current = null; setProfile(null); setLoading(false); initialized.current = true; return; }
                 setProfile(p);
             }
             setLoading(false);
@@ -62,6 +72,8 @@ export function AuthProvider({ children }) {
         const carregarPerfil = (u) => {
             setTimeout(async () => {
                 const p = await getOrCreateProfile(u);
+                // cadastro desativado enquanto a pessoa estava logada → derruba a sessão
+                if (userIdRef.current === u.id && await expulsarSeDesativado(p)) { setUser(null); userIdRef.current = null; setProfile(null); return; }
                 // ignora resposta atrasada de um usuário que já saiu/trocou
                 if (userIdRef.current === u.id) setProfile(p);
             }, 0);
@@ -104,8 +116,12 @@ export function AuthProvider({ children }) {
     const signIn = async (email, password) => {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        // Novo login → o aviso central volta a aparecer no dashboard
-        resetLicenseNotice();
+        // Cadastro desativado: não deixa passar do login (o servidor também barra com "User is banned")
+        const { data: perfil } = await supabase.from('user_profiles').select('ativo').eq('id', data?.user?.id).maybeSingle();
+        if (perfil?.ativo === false) {
+            await supabase.auth.signOut();
+            throw new Error(CADASTRO_DESATIVADO);
+        }
         return data;
     };
 
@@ -119,7 +135,6 @@ export function AuthProvider({ children }) {
         });
         if (error) throw error;
         if (data.user && data.session) {
-            resetLicenseNotice();
             await supabase.from('user_profiles')
                 .upsert({ id: data.user.id, name: name || email.split('@')[0], role: 'operador' }, { onConflict: 'id' });
         }

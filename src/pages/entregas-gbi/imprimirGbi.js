@@ -35,7 +35,7 @@ export function agruparPorEmpresaGbi(entregas) {
     return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
-function secaoEmpresa(g, { rotulo, campoData, detalhar }) {
+function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mostrarFrete = true }) {
     const pedidos = g.pedidos.slice().sort((a, b) => String(a[campoData] || a.data_entrega).localeCompare(String(b[campoData] || b.data_entrega)) || String(a.numero_pedido).localeCompare(String(b.numero_pedido), 'pt-BR', { numeric: true }));
     const calc = pedidos.map(p => calcularFreteGbi(p.itens));
     const validos = pedidos.map((p, i) => ({ p, c: calc[i] })).filter(x => x.p.status !== 'Cancelado');
@@ -70,13 +70,13 @@ function secaoEmpresa(g, { rotulo, campoData, detalhar }) {
             <th>Pedido</th><th>Data pedido</th><th>Data entrega</th><th>Cliente</th><th>Cidade</th><th>Forma de pagamento</th><th>Motorista / placa</th><th>Status</th><th class="r">Valor (R$)</th><th class="r">Frete (R$)</th>
         </tr></thead><tbody>${linhas || '<tr><td colspan="10" class="c">Nenhum pedido no período.</td></tr>'}</tbody>
         <tfoot><tr><td colspan="8" class="r">TOTAL (${validos.length} pedido(s), sem cancelados)</td><td class="r">${NUM(tot.v)}</td><td class="r">${NUM(tot.f)}</td></tr></tfoot></table>
-        <div class="rodape">
-            <table class="mini"><thead><tr><th>Forma de pagamento</th><th class="c">Pedidos</th><th class="r">Valor (R$)</th></tr></thead><tbody>${formas || '<tr><td colspan="3" class="c">—</td></tr>'}</tbody></table>
-            <table class="mini"><thead><tr><th colspan="2">Frete</th></tr></thead><tbody>
+        ${(mostrarFormas || mostrarFrete) ? `<div class="rodape">
+            ${mostrarFormas ? `<table class="mini"><thead><tr><th>Forma de pagamento</th><th class="c">Pedidos</th><th class="r">Valor (R$)</th></tr></thead><tbody>${formas || '<tr><td colspan="3" class="c">—</td></tr>'}</tbody></table>` : ''}
+            ${mostrarFrete ? `<table class="mini"><thead><tr><th colspan="2">Frete</th></tr></thead><tbody>
                 <tr><td>Cimento (${rotuloPctGbi('Cimento')})</td><td class="r">${NUM(tot.fc)}</td></tr>
                 <tr><td>Demais itens (${rotuloPctGbi('Outros')})</td><td class="r">${NUM(tot.fo)}</td></tr>
-                <tr class="tot"><td>Frete total</td><td class="r">${NUM(tot.f)}</td></tr></tbody></table>
-        </div>
+                <tr class="tot"><td>Frete total</td><td class="r">${NUM(tot.f)}</td></tr></tbody></table>` : ''}
+        </div>` : ''}
         <div class="assin"><div>Responsável pela conferência</div><div>Data: ____/____/______</div></div>
     </section>`;
 }
@@ -107,22 +107,19 @@ thead { display: table-header-group; } tr { page-break-inside: avoid; }
 `;
 
 /**
- * Imprime (ou salva em PDF pelo diálogo do navegador) um modelo por empresa: uma página (ou mais)
- * para cada empresa, com os pedidos do período, totais, resumo por forma de pagamento e frete.
- * Usa um iframe oculto — não depende de pop-up liberado.
+ * Monta o documento HTML do modelo de impressão (um bloco por empresa).
+ * mostrarFormas / mostrarFrete ligam e desligam os resumos que ficam abaixo da lista de pedidos.
  */
-export function imprimirEntregasGbi(entregas, { rotulo, campoData = 'data_entrega', detalhar = false } = {}) {
+export function montarHtmlImpressaoGbi(entregas, { rotulo, campoData = 'data_entrega', detalhar = false, mostrarFormas = true, mostrarFrete = true } = {}) {
     const grupos = agruparPorEmpresaGbi(entregas);
-    if (!grupos.length) return false;
-    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entregas em Guanambi — ${esc(rotulo)}</title><style>${CSS}</style></head><body>${grupos.map(g => secaoEmpresa(g, { rotulo, campoData, detalhar })).join('')}</body></html>`;
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow.document;
-    doc.open(); doc.write(html); doc.close();
-    const limpar = () => setTimeout(() => iframe.remove(), 1000);
-    iframe.onload = () => { try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } finally { limpar(); } };
-    // alguns navegadores já terminam de carregar no write(): garante a impressão uma única vez
-    setTimeout(() => { if (iframe.isConnected && !iframe.dataset.impresso) { iframe.dataset.impresso = '1'; try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } finally { limpar(); } } }, 600);
+    if (!grupos.length) return '';
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entregas em Guanambi — ${esc(rotulo)}</title><style>${CSS}</style></head><body>${grupos.map(g => secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas, mostrarFrete })).join('')}</body></html>`;
+}
+
+/** Imprime o conteúdo de um iframe já carregado (a prévia na tela). */
+export function imprimirIframe(iframe) {
+    const w = iframe?.contentWindow;
+    if (!w) return false;
+    w.focus(); w.print();
     return true;
 }

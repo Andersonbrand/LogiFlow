@@ -22,6 +22,8 @@ import BrandPanel from './components/BrandPanel';
 
 const MSGS_ERRO = {
     'Invalid login credentials': 'E-mail ou senha incorretos.',
+    'User is banned': 'Cadastro Desativado',
+    'Cadastro Desativado': 'Cadastro Desativado',
     'User already registered': 'Este e-mail já está cadastrado. Faça login.',
     'Password should be at least 6 characters': 'A senha deve ter pelo menos 6 caracteres.',
     'Email not confirmed': 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.',
@@ -194,6 +196,7 @@ export default function Login() {
         let m;
         try { m = JSON.parse(bruto); } catch { m = null; }
         if (!m || typeof m !== 'object' || !m.texto || !m.ts || Date.now() - m.ts > 30 * 60 * 1000) return;
+        if (m.tipo === 'desativado') { setError(m.texto); return; }
         if (m.tipo === 'manutencao') {
             fetchManutencaoSistema().then(x => { if (x?.ativo) setMotivoSaida(m.texto); }).catch(() => {});
         } else {

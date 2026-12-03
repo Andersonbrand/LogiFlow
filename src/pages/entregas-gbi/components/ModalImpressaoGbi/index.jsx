@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { ModalOverlay, ModalHeader, Field, AppIcon as Icon, Button, PrettySelect } from 'components';
 import { fetchEntregasGbi, chaveEmpresaGbi } from 'services/entregasGbiService';
-import { intervaloImpressaoGbi, imprimirEntregasGbi } from '../../imprimirGbi';
+import { intervaloImpressaoGbi, montarHtmlImpressaoGbi, imprimirIframe } from '../../imprimirGbi';
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const inputStyle = { borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' };
@@ -13,7 +13,18 @@ const TIPOS = [
     { id: 'mensal', label: 'Mensal' },
 ];
 
-/** Impressão das entregas por empresa, com filtro diário, semanal ou mensal. */
+// Preferências do usuário (resumos abaixo da lista) — lembradas neste navegador
+const PREFS_KEY = 'logiflow:impressao-gbi';
+const lerPrefs = () => {
+    try { return { mostrarFormas: true, mostrarFrete: true, detalhar: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { mostrarFormas: true, mostrarFrete: true, detalhar: false }; }
+};
+
+/**
+ * Impressão das entregas por empresa: 1) escolhe o período (diário/semanal/mensal) e a empresa;
+ * 2) vê a prévia do documento na tela, liga/desliga os resumos de forma de pagamento e de frete e só
+ * então imprime (ou salva em PDF pelo diálogo do navegador).
+ */
 export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', onClose, showToast }) {
     const [tipo, setTipo] = useState('diario');
     const [dia, setDia] = useState(hoje());
@@ -21,13 +32,23 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
     const [empresa, setEmpresa] = useState(empresaInicial || '');
     const [campoData, setCampoData] = useState('data_entrega');
     const [cancelados, setCancelados] = useState(false);
-    const [detalhar, setDetalhar] = useState(false);
     const [gerando, setGerando] = useState(false);
+    const [prefs, setPrefs] = useState(lerPrefs);
+    const [previa, setPrevia] = useState(null); // { entregas, rotulo, campoData }
+    const iframeRef = useRef(null);
 
     const valor = tipo === 'mensal' ? mes : dia;
     const intervalo = useMemo(() => intervaloImpressaoGbi(tipo, valor), [tipo, valor]);
 
-    const imprimir = async () => {
+    const setPref = (k, v) => setPrefs(p => {
+        const n = { ...p, [k]: v };
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(n)); } catch { /* sem storage: vale só agora */ }
+        return n;
+    });
+
+    const html = useMemo(() => (previa ? montarHtmlImpressaoGbi(previa.entregas, { rotulo: previa.rotulo, campoData: previa.campoData, ...prefs }) : ''), [previa, prefs]);
+
+    const visualizar = async () => {
         if (!intervalo) { showToast('Escolha a data do período', 'error'); return; }
         setGerando(true);
         try {
@@ -35,12 +56,38 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
             if (empresa) lista = lista.filter(e => chaveEmpresaGbi(e.empresa) === chaveEmpresaGbi(empresa));
             if (!cancelados) lista = lista.filter(e => e.status !== 'Cancelado');
             if (!lista.length) { showToast('Nenhum pedido encontrado nesse período', 'error'); return; }
-            imprimirEntregasGbi(lista, { rotulo: intervalo.rotulo, campoData, detalhar });
-            onClose();
-        } catch (e) { showToast('Erro ao gerar a impressão: ' + e.message, 'error'); }
+            setPrevia({ entregas: lista, rotulo: intervalo.rotulo, campoData });
+        } catch (e) { showToast('Erro ao gerar a visualização: ' + e.message, 'error'); }
         finally { setGerando(false); }
     };
 
+    // ─── Etapa 2: prévia em tela cheia (mesmo padrão dos documentos do LogiFlow) ───
+    if (previa) {
+        const Chk = ({ k, label }) => (
+            <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none" style={{ color: '#E5E7EB' }}>
+                <input type="checkbox" checked={!!prefs[k]} onChange={e => setPref(k, e.target.checked)} /> {label}
+            </label>
+        );
+        const btn = { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', height: 32, borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 12 };
+        return (
+            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', backgroundColor: '#1a1a1a' }}>
+                <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '8px 16px', backgroundColor: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.4)' }}>
+                    <span style={{ color: '#9CA3AF', fontSize: 13 }}>Prévia da impressão — {previa.rotulo}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                        <Chk k="mostrarFormas" label="Formas de pagamento" />
+                        <Chk k="mostrarFrete" label="Frete" />
+                        <Chk k="detalhar" label="Detalhar materiais" />
+                        <button onClick={() => setPrevia(null)} style={{ ...btn, backgroundColor: '#374151', color: '#D1D5DB' }}><Icon name="ArrowLeft" size={14} color="#D1D5DB" /> Voltar</button>
+                        <button onClick={() => imprimirIframe(iframeRef.current)} style={{ ...btn, backgroundColor: '#2563EB', color: '#fff', fontWeight: 600 }}><Icon name="Printer" size={14} color="#fff" /> Imprimir</button>
+                        <button onClick={onClose} title="Fechar" style={{ ...btn, width: 32, padding: 0, justifyContent: 'center', backgroundColor: '#374151', color: '#D1D5DB', fontSize: 18 }}>✕</button>
+                    </div>
+                </div>
+                <iframe ref={iframeRef} title="Prévia da impressão" srcDoc={html} style={{ flex: 1, border: 'none', width: '100%', backgroundColor: '#fff' }} />
+            </div>
+        );
+    }
+
+    // ─── Etapa 1: filtros ───
     return (
         <ModalOverlay onClose={onClose}>
             <ModalHeader title="Imprimir entregas por empresa" icon="Printer" onClose={onClose} />
@@ -75,15 +122,12 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
 
                 {intervalo && <p className="text-sm font-semibold" style={{ color: '#1D4ED8' }}>📅 {intervalo.rotulo}</p>}
 
-                <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={detalhar} onChange={e => setDetalhar(e.target.checked)} /> Detalhar os materiais de cada pedido</label>
-                    <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={cancelados} onChange={e => setCancelados(e.target.checked)} /> Incluir pedidos cancelados (não entram nos totais)</label>
-                </div>
-                <p className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>Abre a janela de impressão do navegador — nela você também pode escolher "Salvar como PDF". Formato A4 paisagem.</p>
+                <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={cancelados} onChange={e => setCancelados(e.target.checked)} /> Incluir pedidos cancelados (não entram nos totais)</label>
+                <p className="text-xs" style={{ color: 'var(--color-muted-foreground)' }}>Na próxima tela você vê a prévia, escolhe se exibe os resumos de formas de pagamento e de frete e imprime (ou salva em PDF). Formato A4 paisagem.</p>
             </div>
             <div className="flex gap-3 p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
                 <button onClick={onClose} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
-                <Button size="sm" iconName={gerando ? 'Loader' : 'Printer'} disabled={gerando} onClick={imprimir}>{gerando ? 'Gerando...' : 'Imprimir'}</Button>
+                <Button size="sm" iconName={gerando ? 'Loader' : 'Eye'} disabled={gerando} onClick={visualizar}>{gerando ? 'Carregando...' : 'Visualizar'}</Button>
             </div>
         </ModalOverlay>
     );
