@@ -7,11 +7,7 @@ import { NavigationBar, BreadcrumbTrail, AppIcon as Icon, Button, Toast, useConf
 import { fetchMotoristasCaminhao, fetchEmpresas } from 'services/carretas';
 import { fetchCaminhoesPlacas } from 'services/vehicleService';
 import { fetchMaterials } from 'services/materialService';
-<<<<<<< HEAD
 import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, useOpcoesGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
-=======
-import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
->>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 import ModalEntregaGbi from './components/ModalEntregaGbi';
 import DashboardGbi from './components/DashboardGbi';
 import ModalBaixaGbi from './components/ModalBaixaGbi';
