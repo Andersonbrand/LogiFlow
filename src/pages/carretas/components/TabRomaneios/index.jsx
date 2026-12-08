@@ -129,11 +129,7 @@ export default function TabRomaneios({ isAdmin }) {
                 });
             });
             const mat = Object.values(matMap).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-            // Registros lançados pelos motoristas (ferragens / vinculados por eles) aparecem SOMENTE na aba
-            // "Viagens lançadas pelos motoristas" — não duplicam na lista de Romaneios do admin.
-            // (fetchRomaneios segue trazendo tudo no serviço: DRE e relatórios continuam usando a base completa.)
-            const romaneiosAdmin = (r || []).filter(x => !x.lancado_por_motorista && x.tipo_carga !== 'ferragem');
-            setRomaneios(romaneiosAdmin); setVeiculos((v || []).filter(x => !x.is_terceiro)); setMotoristas(m); setEmpresas(e); setMateriais(mat);
+            setRomaneios(r); setVeiculos((v || []).filter(x => !x.is_terceiro)); setMotoristas(m); setEmpresas(e); setMateriais(mat);
             setRomaneiosFerragem(rf || []);
             setFretesFretas(fr || []);
             setAdminsFrete((admins || []).filter(u => u.role === 'admin'));
