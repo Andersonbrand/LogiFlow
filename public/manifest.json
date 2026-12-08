@@ -1,0 +1,9 @@
+{
+  "name": "LogiFlow — Gestão Logística",
+  "short_name": "LogiFlow",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1E3A5F",
+  "lang": "pt-BR"
+}

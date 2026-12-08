@@ -1,0 +1,51 @@
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Inter;
+}
+
+* {
+    box-sizing: border-box;
+    line-height: normal;
+    font-family: inherit;
+    margin: unset;
+}
+/* ── Mobile: elimina delay de 300ms em tap (iOS/Android) ───────────────────── */
+@media (max-width: 768px) {
+    button, a, [role="button"] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+}
+
+/* ── Mobile: evita o zoom automático do navegador ao focar num campo ───────
+   iOS Safari (e alguns Android) dão zoom sozinhos quando o campo focado tem
+   font-size menor que 16px — é o que causava a tela "pulando" no teclado ao
+   tocar num campo dos cards de lançamento (telas de motorista de caminhão e
+   carreteiro, entre outras). Forçar 16px nos campos resolve isso sem tirar
+   a capacidade do usuário de dar zoom manual (pinça) quando quiser. */
+@media (max-width: 768px) {
+    input, select, textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* ── Feedback de clique em todos os botões ─────────────────────────────────── */
+button:not(:disabled), [role="button"] {
+    transition: transform 90ms ease, filter 120ms ease, background-color 150ms ease, opacity 150ms ease;
+}
+button:not(:disabled):active, [role="button"]:active {
+    transform: scale(0.96);
+    filter: brightness(0.94);
+}
+@keyframes lf-press {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(0.94); filter: brightness(0.9); }
+    100% { transform: scale(1); }
+}
+.lf-pressed { animation: lf-press 260ms ease-out; }
+/* blocos clicáveis grandes (ex.: card expansível) não devem "afundar" nem tremer */
+button[data-no-press], button[data-no-press]:active, button[data-no-press].lf-pressed,
+button:has(.lf-collapse-chevron), button:has(.lf-collapse-chevron):active, button:has(.lf-collapse-chevron).lf-pressed { transform: none !important; filter: none !important; animation: none !important; }
+/* botão de gravação travado logo após o clique (anti-duplicidade) */
+.lf-locked { opacity: 0.65; pointer-events: none; cursor: progress; }
