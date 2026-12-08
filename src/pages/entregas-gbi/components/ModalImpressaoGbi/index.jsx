@@ -16,13 +16,8 @@ const TIPOS = [
 // Preferências do usuário (resumos abaixo da lista) — lembradas neste navegador
 const PREFS_KEY = 'logiflow:impressao-gbi';
 const lerPrefs = () => {
-<<<<<<< HEAD
     try { return { mostrarFormas: true, mostrarFrete: true, detalhar: false, agruparMotorista: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
     catch { return { mostrarFormas: true, mostrarFrete: true, detalhar: false, agruparMotorista: true }; }
-=======
-    try { return { mostrarFormas: true, mostrarFrete: true, detalhar: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-    catch { return { mostrarFormas: true, mostrarFrete: true, detalhar: false }; }
->>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 };
 
 /**
@@ -82,10 +77,7 @@ export default function ModalImpressaoGbi({ empresas = [], empresaInicial = '', 
                         <Chk k="mostrarFormas" label="Formas de pagamento" />
                         <Chk k="mostrarFrete" label="Frete" />
                         <Chk k="detalhar" label="Detalhar materiais" />
-<<<<<<< HEAD
                         <Chk k="agruparMotorista" label="Separar por motorista/placa" />
-=======
->>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
                         <button onClick={() => setPrevia(null)} style={{ ...btn, backgroundColor: '#374151', color: '#D1D5DB' }}><Icon name="ArrowLeft" size={14} color="#D1D5DB" /> Voltar</button>
                         <button onClick={() => imprimirIframe(iframeRef.current)} style={{ ...btn, backgroundColor: '#2563EB', color: '#fff', fontWeight: 600 }}><Icon name="Printer" size={14} color="#fff" /> Imprimir</button>
                         <button onClick={onClose} title="Fechar" style={{ ...btn, width: 32, padding: 0, justifyContent: 'center', backgroundColor: '#374151', color: '#D1D5DB', fontSize: 18 }}>✕</button>

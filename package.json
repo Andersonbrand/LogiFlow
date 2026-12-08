@@ -75,7 +75,8 @@
     "format": "prettier --write \"src/**/*.{js,jsx,css}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "verificar": "node scripts/verificar-conflitos.mjs"
   },
   "browserslist": {
     "production": [

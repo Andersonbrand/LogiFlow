@@ -5,12 +5,8 @@ node_modules
 dist/
 build/
 coverage/
-<<<<<<< HEAD
-.env
-=======
 
 # Segredos — nunca versionar nem enviar em zip
 .env
 .env.*
 !.env.example
->>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
