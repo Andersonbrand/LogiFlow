@@ -36,7 +36,11 @@ export default function PainelPlanos({ alertas, onNovo, onEditar, onExcluir, onS
             </div>
 
             {grupos.length === 0 ? (
+<<<<<<< HEAD
                 <div className="bg-white rounded-xl border p-10 flex flex-col items-center justify-center text-center" style={{ borderColor: 'var(--color-border)' }}>
+=======
+                <div className="bg-white rounded-xl border p-10 text-center" style={{ borderColor: 'var(--color-border)' }}>
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
                     <Icon name="CalendarClock" size={32} color="#CBD5E1" />
                     <p className="text-sm mt-2" style={{ color: 'var(--color-muted-foreground)' }}>Nenhum veículo programado ainda. Clique em “Programar troca”.</p>
                 </div>

@@ -7,7 +7,11 @@ import { NavigationBar, BreadcrumbTrail, AppIcon as Icon, Button, Toast, useConf
 import { fetchMotoristasCaminhao, fetchEmpresas } from 'services/carretas';
 import { fetchCaminhoesPlacas } from 'services/vehicleService';
 import { fetchMaterials } from 'services/materialService';
+<<<<<<< HEAD
 import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, useOpcoesGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+=======
+import { fetchEntregasGbi, createEntregaGbi, updateEntregaGbi, deleteEntregaGbi, setStatusEntregaGbi, darBaixaEntregaGbi, revogarBaixaEntregaGbi, calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, chaveEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 import ModalEntregaGbi from './components/ModalEntregaGbi';
 import DashboardGbi from './components/DashboardGbi';
 import ModalBaixaGbi from './components/ModalBaixaGbi';
@@ -42,8 +46,12 @@ export default function EntregasGbi() {
     const { toast, showToast } = useToast();
     const { confirm, ConfirmDialog } = useConfirm();
     const filtroData = useFiltroMesPeriodo(mesAtual());
+<<<<<<< HEAD
     const pctGbi = usePercentuaisGbi();
     useOpcoesGbi(); // carrega os status editáveis e re-renderiza ao alterar // carrega os % configurados pelo admin e re-renderiza ao mudar
+=======
+    const pctGbi = usePercentuaisGbi(); // carrega os % configurados pelo admin e re-renderiza ao mudar
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
     const [entregas, setEntregas] = useState([]);
     const [motoristas, setMotoristas] = useState([]);
@@ -386,7 +394,11 @@ export default function EntregasGbi() {
                 </div>
             </main>
             {imprimirAberto && <ModalImpressaoGbi empresas={nomesEmpresas} empresaInicial={filtroEmpresa} onClose={() => setImprimirAberto(false)} showToast={showToast} />}
+<<<<<<< HEAD
             {modal && <ModalEntregaGbi grupo={modal.grupo || []} motoristas={motoristas} placas={placas} materiais={materiais} empresas={nomesEmpresas} confirm={confirm} showToast={showToast} onClose={() => setModal(null)} onSave={salvar} />}
+=======
+            {modal && <ModalEntregaGbi grupo={modal.grupo || []} motoristas={motoristas} placas={placas} materiais={materiais} empresas={nomesEmpresas} onClose={() => setModal(null)} onSave={salvar} />}
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
             {visualizar && (() => {
                 const rows = entregas.filter(x => (x.lancamento_id || x.id) === visualizar);
                 return rows.length ? <ModalVisualizarGbi rows={rows} onClose={() => setVisualizar(null)} onStatus={mudarStatus} onBaixa={e => setBaixa(e)} onEditar={e => { setVisualizar(null); abrirEdicao(e); }} /> : null;

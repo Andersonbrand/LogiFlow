@@ -41,6 +41,7 @@ export function usePercentuaisGbi() {
     return pct;
 }
 
+<<<<<<< HEAD
 // ─── Opções editáveis (tabela gbi_opcoes): Status, Cidade/bairro e Forma de pagamento ───
 export const STATUS_SISTEMA_GBI = ['Pendente', 'Parcial', 'Entregue', 'Cancelado']; // têm regra própria: não renomeia/exclui
 export const FORMAS_PAGAMENTO_GBI_PADRAO = ['Nota assinada', 'Receber no local à vista', 'Receber no local a prazo - Cheque', 'Boleto', 'Transferência (Pix)', 'Depósito em dinheiro'];
@@ -48,11 +49,16 @@ export const FORMAS_PAGAMENTO_GBI_PADRAO = ['Nota assinada', 'Receber no local �
 // STATUS_GBI é atualizado NO LUGAR por setStatusGbi(), então quem importa sempre vê a lista vigente.
 export const STATUS_GBI = [...STATUS_SISTEMA_GBI];
 const CORES_BASE = {
+=======
+export const STATUS_GBI = ['Pendente', 'Parcial', 'Entregue', 'Cancelado'];
+export const STATUS_GBI_CORES = {
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
     Pendente:  { bg: '#FEF3C7', text: '#B45309' },
     Parcial:   { bg: '#FFEDD5', text: '#C2410C' },
     Entregue:  { bg: '#D1FAE5', text: '#065F46' },
     Cancelado: { bg: '#F3F4F6', text: '#6B7280' },
 };
+<<<<<<< HEAD
 const COR_STATUS_PERSONALIZADO = { bg: '#E0E7FF', text: '#3730A3' };
 // Status criado pelo usuário não tem cor própria: usa o azul-índigo neutro
 export const STATUS_GBI_CORES = new Proxy(CORES_BASE, { get: (t, k) => t[k] ?? (typeof k === 'string' ? COR_STATUS_PERSONALIZADO : undefined) });
@@ -125,6 +131,8 @@ export function useOpcoesGbi() {
         formas: opcoes.some(o => o.tipo === 'forma_pagamento') ? por('forma_pagamento') : FORMAS_PAGAMENTO_GBI_PADRAO,
     };
 }
+=======
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
 /** Sugere a categoria pela descrição do item (e, se houver, pela categoria do material no catálogo). */
 export const detectarCategoriaGbi = (desc, categoriaMaterial) => (/cimento/i.test(`${desc || ''} ${categoriaMaterial || ''}`) ? 'Cimento' : 'Outros');

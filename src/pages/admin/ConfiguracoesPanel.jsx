@@ -4,6 +4,10 @@ import { fetchAllUsers, updateUserProfile } from 'services/userService';
 import { AppIcon as Icon, PrettySelect } from 'components';
 import FreteGbiCard from './components/FreteGbiCard';
 import LembreteMotoristasCard from './components/LembreteMotoristasCard';
+<<<<<<< HEAD
+=======
+import FormasPagamentoGbiCard from './components/FormasPagamentoGbiCard';
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
 const BRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -288,6 +292,10 @@ export default function ConfiguracoesPanel({ showToast, profile }) {
                 </div>
             </div>
             <FreteGbiCard showToast={showToast} profile={profile} />
+<<<<<<< HEAD
+=======
+            <FormasPagamentoGbiCard showToast={showToast} profile={profile} />
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
             <LembreteMotoristasCard showToast={showToast} profile={profile} />
         </div>
     );

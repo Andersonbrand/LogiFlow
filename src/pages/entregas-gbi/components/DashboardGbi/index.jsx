@@ -1,7 +1,11 @@
 import React, { useMemo } from 'react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, PieChart, Pie, Cell } from 'recharts';
 import { AppIcon as Icon } from 'components';
+<<<<<<< HEAD
 import { calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, useOpcoesGbi, resumoPorEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+=======
+import { calcularFreteGbi, rotuloPctGbi, usePercentuaisGbi, resumoPorEmpresaGbi, STATUS_GBI, STATUS_GBI_CORES } from 'services/entregasGbiService';
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
 const BRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const BRLc = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -35,7 +39,10 @@ function Ranking({ titulo, icone, linhas, fmt = BRL, cor = '#2563EB', vazio = 'S
 /** Dashboard de Entregas em GBI — recebe os pedidos já filtrados (período/status/motorista/busca). */
 export default function DashboardGbi({ entregas, onExportar }) {
     const pct = usePercentuaisGbi();
+<<<<<<< HEAD
     const { status: statusLista } = useOpcoesGbi();
+=======
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
     const d = useMemo(() => {
         const validas = entregas.filter(e => e.status !== 'Cancelado');
         const calc = validas.map(e => ({ e, c: calcularFreteGbi(e.itens) }));
@@ -87,7 +94,11 @@ export default function DashboardGbi({ entregas, onExportar }) {
         }
         serie = serie.map(s => ({ ...s, rotulo: porMes ? `${s.k.slice(5, 7)}/${s.k.slice(2, 4)}` : `${s.k.slice(8, 10)}/${s.k.slice(5, 7)}` }));
         return { porEmpresa, alertas, validas: validas.length, valor, frete, cimento, outros, status, porMot, porPlaca, porCliente, porMaterial, maisEntregues, serie, porMes };
+<<<<<<< HEAD
     }, [entregas, pct, statusLista.length]);
+=======
+    }, [entregas, pct]);
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
     const n = d.validas;
     const kpis = [

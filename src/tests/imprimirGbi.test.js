@@ -15,6 +15,7 @@ describe('impressão GBI — intervalos', () => {
         expect(g.map(x => x.pedidos.length).sort()).toEqual([1, 1, 2]);
     });
 });
+<<<<<<< HEAD
 
 describe('impressão GBI — separação por motorista/placa', () => {
     const ped = (n, mot, placa, v) => ({ numero_pedido: n, empresa: 'Aços Confiance', status: 'Pendente', data_entrega: '2026-12-07', cliente: 'X', cidade: 'Guanambi', forma_pagamento: 'Boleto',
@@ -47,3 +48,5 @@ describe('status editáveis do GBI', () => {
         m.setStatusGbi(['Pendente', 'Parcial', 'Entregue', 'Cancelado']);
     });
 });
+=======
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31

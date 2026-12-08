@@ -35,6 +35,7 @@ export function agruparPorEmpresaGbi(entregas) {
     return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
+<<<<<<< HEAD
 /** Rótulo do motorista/placa de um pedido (um pedido pode ter mais de um caminhão). */
 const rotuloMotorista = p => {
     const l = (p.motoristas || []).filter(m => m.nome || m.placa).map(m => `${m.nome || 'Sem nome'}${m.placa ? ` (${m.placa})` : ''}`);
@@ -48,6 +49,13 @@ function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mo
     const validos = itens.filter(x => x.p.status !== 'Cancelado');
     const soma = lista => lista.filter(x => x.p.status !== 'Cancelado').reduce((a, { c }) => ({ v: a.v + c.valorTotal, fc: a.fc + c.freteCimento, fo: a.fo + c.freteOutros, f: a.f + c.freteTotal }), { v: 0, fc: 0, fo: 0, f: 0 });
     const tot = soma(itens);
+=======
+function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mostrarFrete = true }) {
+    const pedidos = g.pedidos.slice().sort((a, b) => String(a[campoData] || a.data_entrega).localeCompare(String(b[campoData] || b.data_entrega)) || String(a.numero_pedido).localeCompare(String(b.numero_pedido), 'pt-BR', { numeric: true }));
+    const calc = pedidos.map(p => calcularFreteGbi(p.itens));
+    const validos = pedidos.map((p, i) => ({ p, c: calc[i] })).filter(x => x.p.status !== 'Cancelado');
+    const tot = validos.reduce((a, { c }) => ({ v: a.v + c.valorTotal, fc: a.fc + c.freteCimento, fo: a.fo + c.freteOutros, f: a.f + c.freteTotal }), { v: 0, fc: 0, fo: 0, f: 0 });
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
     const porForma = new Map();
     validos.forEach(({ p, c }) => {
@@ -55,6 +63,7 @@ function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mo
         const a = porForma.get(k) || { n: 0, v: 0 }; a.n += 1; a.v += c.valorTotal; porForma.set(k, a);
     });
 
+<<<<<<< HEAD
     // Com a separação ligada o motorista/placa vai no cabeçalho de cada bloco e a coluna some
     const nCols = agruparMotorista ? 9 : 10;
     const linha = ({ p, c }) => {
@@ -84,6 +93,20 @@ function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mo
     } else {
         corpo = `<tbody>${itens.map(linha).join('')}</tbody>`;
     }
+=======
+    const linhas = pedidos.map((p, i) => {
+        const c = calc[i];
+        const cancel = p.status === 'Cancelado';
+        const mots = (p.motoristas || []).map(m => `${esc(m.nome)}${m.placa ? ` (${esc(m.placa)})` : ''}`).join('<br>');
+        const det = detalhar && (c.itens || []).length
+            ? `<tr class="det"><td></td><td colspan="9">${c.itens.map(it => `${esc(it.descricao)} — ${esc(it.quantidade ?? '')} ${esc(it.unidade || '')} · ${BRL(it.valor)}`).join(' &nbsp;|&nbsp; ')}</td></tr>` : '';
+        return `<tr class="${cancel ? 'cancel' : ''}">
+            <td class="b">${esc(p.numero_pedido)}</td><td>${FMT(p.data_pedido)}</td><td>${FMT(p.data_entrega)}</td>
+            <td>${esc(p.cliente || '—')}</td><td>${esc(p.cidade || '—')}</td><td>${esc(p.forma_pagamento || '—')}</td>
+            <td>${mots || '—'}</td><td class="c">${esc(p.status)}</td>
+            <td class="r">${NUM(c.valorTotal)}</td><td class="r">${NUM(c.freteTotal)}</td></tr>${det}`;
+    }).join('');
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
     const formas = [...porForma.entries()].sort((a, b) => b[1].v - a[1].v)
         .map(([k, a]) => `<tr><td>${esc(k)}</td><td class="c">${a.n}</td><td class="r">${NUM(a.v)}</td></tr>`).join('');
@@ -92,9 +115,15 @@ function secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas = true, mo
         <header><div><h1>Entregas em Guanambi</h1><h2>${esc(g.nome)}</h2></div>
             <div class="per"><b>${esc(rotulo)}</b><br><span>Filtrado pela data ${campoData === 'data_pedido' ? 'do pedido' : 'da entrega'}</span></div></header>
         <table class="main"><thead><tr>
+<<<<<<< HEAD
             <th>Pedido</th><th>Data pedido</th><th>Data entrega</th><th>Cliente</th><th>Cidade</th><th>Forma de pagamento</th>${agruparMotorista ? '' : '<th>Motorista / placa</th>'}<th>Status</th><th class="r">Valor (R$)</th><th class="r">Frete (R$)</th>
         </tr></thead>${pedidos.length ? corpo : `<tbody><tr><td colspan="${nCols}" class="c">Nenhum pedido no período.</td></tr></tbody>`}
         <tfoot><tr><td colspan="${nCols - 2}" class="r">TOTAL (${validos.length} pedido(s), sem cancelados)</td><td class="r">${NUM(tot.v)}</td><td class="r">${NUM(tot.f)}</td></tr></tfoot></table>
+=======
+            <th>Pedido</th><th>Data pedido</th><th>Data entrega</th><th>Cliente</th><th>Cidade</th><th>Forma de pagamento</th><th>Motorista / placa</th><th>Status</th><th class="r">Valor (R$)</th><th class="r">Frete (R$)</th>
+        </tr></thead><tbody>${linhas || '<tr><td colspan="10" class="c">Nenhum pedido no período.</td></tr>'}</tbody>
+        <tfoot><tr><td colspan="8" class="r">TOTAL (${validos.length} pedido(s), sem cancelados)</td><td class="r">${NUM(tot.v)}</td><td class="r">${NUM(tot.f)}</td></tr></tfoot></table>
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
         ${(mostrarFormas || mostrarFrete) ? `<div class="rodape">
             ${mostrarFormas ? `<table class="mini"><thead><tr><th>Forma de pagamento</th><th class="c">Pedidos</th><th class="r">Valor (R$)</th></tr></thead><tbody>${formas || '<tr><td colspan="3" class="c">—</td></tr>'}</tbody></table>` : ''}
             ${mostrarFrete ? `<table class="mini"><thead><tr><th colspan="2">Frete</th></tr></thead><tbody>
@@ -122,10 +151,13 @@ table.main td { padding: 4px 6px; border-bottom: 1px solid #E2E8F0; vertical-ali
 table.main tbody tr:nth-child(even) td { background: #F8FAFC; }
 table.main tr.cancel td { color: #94A3B8; text-decoration: line-through; }
 table.main tr.det td { font-size: 9px; color: #475569; background: #fff !important; }
+<<<<<<< HEAD
 table.main tr.gh td { background: #DBEAFE; color: #1E3A8A; font-weight: bold; padding: 6px; border-top: 2px solid #1E3A8A; }
 table.main tr.gh td span { font-weight: normal; color: #475569; }
 table.main tr.gt td { font-weight: bold; background: #F1F5F9; border-top: 1px solid #94A3B8; padding: 5px 6px; }
 table.main tbody.grupo { page-break-inside: auto; }
+=======
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 table.main tfoot td { font-weight: bold; padding: 6px; border-top: 2px solid #1E3A8A; background: #EFF6FF; }
 .r { text-align: right; font-variant-numeric: tabular-nums; } .c { text-align: center; } .b { font-weight: bold; }
 .rodape { display: flex; gap: 16px; margin-top: 12px; align-items: flex-start; }
@@ -145,10 +177,17 @@ thead { display: table-header-group; } tr { page-break-inside: avoid; }
  * Monta o documento HTML do modelo de impressão (um bloco por empresa).
  * mostrarFormas / mostrarFrete ligam e desligam os resumos que ficam abaixo da lista de pedidos.
  */
+<<<<<<< HEAD
 export function montarHtmlImpressaoGbi(entregas, { rotulo, campoData = 'data_entrega', detalhar = false, mostrarFormas = true, mostrarFrete = true, agruparMotorista = false } = {}) {
     const grupos = agruparPorEmpresaGbi(entregas);
     if (!grupos.length) return '';
     return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entregas em Guanambi — ${esc(rotulo)}</title><style>${CSS}</style></head><body>${grupos.map(g => secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas, mostrarFrete, agruparMotorista })).join('')}</body></html>`;
+=======
+export function montarHtmlImpressaoGbi(entregas, { rotulo, campoData = 'data_entrega', detalhar = false, mostrarFormas = true, mostrarFrete = true } = {}) {
+    const grupos = agruparPorEmpresaGbi(entregas);
+    if (!grupos.length) return '';
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entregas em Guanambi — ${esc(rotulo)}</title><style>${CSS}</style></head><body>${grupos.map(g => secaoEmpresa(g, { rotulo, campoData, detalhar, mostrarFormas, mostrarFrete })).join('')}</body></html>`;
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 }
 
 /** Imprime o conteúdo de um iframe já carregado (a prévia na tela). */

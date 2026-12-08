@@ -1,7 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { ModalOverlay, ModalHeader, Field, AppIcon as Icon, Button, PrettySelect, SearchableSelect } from 'components';
+<<<<<<< HEAD
 import GerenciadorOpcoesGbi from '../GerenciadorOpcoesGbi';
 import { categoriasGbi, rotuloPctGbi, usePercentuaisGbi, useOpcoesGbi, STATUS_GBI, UNIDADES_GBI, calcularFreteGbi, detectarCategoriaGbi } from 'services/entregasGbiService';
+=======
+import { useFormasPagamentoGbi } from 'services/settingsService';
+import { categoriasGbi, rotuloPctGbi, usePercentuaisGbi, STATUS_GBI, UNIDADES_GBI, calcularFreteGbi, detectarCategoriaGbi } from 'services/entregasGbiService';
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const inputStyle = { borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' };
@@ -70,10 +75,17 @@ function ItemGbiRow({ item, index, materiais, calc, onUpdate, onRemove }) {
 }
 
 // ─── Card de pedido (mesmo padrão dos romaneios: cabeçalho recolhível + materiais) ─
+<<<<<<< HEAD
 function PedidoCardGbi({ pedido, index, materiais, empresas, cidades, formas, onGerenciar, onUpdate, onRemove, podeRemover, defaultAberto }) {
     const [aberto, setAberto] = useState(defaultAberto);
     const pctGbi = usePercentuaisGbi();
     const formasPagamento = formas;
+=======
+function PedidoCardGbi({ pedido, index, materiais, empresas, onUpdate, onRemove, podeRemover, defaultAberto }) {
+    const [aberto, setAberto] = useState(defaultAberto);
+    const pctGbi = usePercentuaisGbi();
+    const formasPagamento = useFormasPagamentoGbi();
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
     const calc = useMemo(() => calcularFreteGbi(pedido.itens), [pedido.itens, pctGbi]);
     const patch = p => onUpdate(index, p);
     const setItem = (i, p) => patch({ itens: pedido.itens.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -101,6 +113,7 @@ function PedidoCardGbi({ pedido, index, materiais, empresas, cidades, formas, on
                         </Field>
                         <Field label="Nº do pedido" required><input value={pedido.numero_pedido} onChange={e => patch({ numero_pedido: e.target.value })} className={inputCls} style={inputStyle} placeholder="Ex: 43601" /></Field>
                         <Field label="Cliente"><input value={pedido.cliente} onChange={e => patch({ cliente: e.target.value })} className={inputCls} style={inputStyle} placeholder="Nome do cliente" /></Field>
+<<<<<<< HEAD
                         <Field label="Cidade / bairro">
                             <div className="flex gap-1.5">
                                 <PrettySelect value={pedido.cidade || ''} onChange={e => patch({ cidade: e.target.value })} className={inputCls} style={inputStyle}>
@@ -121,6 +134,16 @@ function PedidoCardGbi({ pedido, index, materiais, empresas, cidades, formas, on
                                 </PrettySelect>
                                 <button type="button" onClick={() => onGerenciar('forma_pagamento')} title="Criar, editar ou excluir formas de pagamento" className="px-2.5 rounded-lg border hover:bg-gray-50 flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}><Icon name="SlidersHorizontal" size={15} /></button>
                             </div>
+=======
+                        <Field label="Cidade / bairro"><input value={pedido.cidade} onChange={e => patch({ cidade: e.target.value })} className={inputCls} style={inputStyle} /></Field>
+                        <Field label="Data do pedido"><input type="date" value={pedido.data_pedido || ''} onChange={e => patch({ data_pedido: e.target.value })} className={inputCls} style={inputStyle} /></Field>
+                        <Field label="Forma de pagamento">
+                            <PrettySelect value={pedido.forma_pagamento || ''} onChange={e => patch({ forma_pagamento: e.target.value })} className={inputCls} style={inputStyle}>
+                                <option value="">Selecione...</option>
+                                {formasPagamento.map(f => <option key={f} value={f}>{f}</option>)}
+                                {pedido.forma_pagamento && !formasPagamento.includes(pedido.forma_pagamento) && <option value={pedido.forma_pagamento}>{pedido.forma_pagamento} (removida da lista)</option>}
+                            </PrettySelect>
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
                         </Field>
                     </div>
 
@@ -154,9 +177,13 @@ function PedidoCardGbi({ pedido, index, materiais, empresas, cidades, formas, on
  *   Bloco 1: dados da entrega · Bloco 2: motoristas e placas (só caminhões) · Bloco 3: pedidos + materiais.
  * Um lançamento = UM pedido; quantos materiais forem adicionados ficam todos dentro dele.
  */
+<<<<<<< HEAD
 export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materiais, empresas = [], onClose, onSave, confirm, showToast }) {
     const { opcoes, reload: recarregarOpcoes, cidades, formas } = useOpcoesGbi();
     const [gerenciar, setGerenciar] = useState(null); // 'status' | 'cidade' | 'forma_pagamento'
+=======
+export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materiais, empresas = [], onClose, onSave }) {
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
     const edit = grupo.length > 0;
     const entrega = grupo[0];
     const multiEdit = grupo.length > 1;
@@ -217,12 +244,18 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
                     <Field label="Data da entrega"><input type="date" value={form.data_entrega} onChange={e => set('data_entrega', e.target.value)} className={inputCls} style={inputStyle} /></Field>
                     {!multiEdit && (
                         <Field label="Status">
+<<<<<<< HEAD
                             <div className="flex gap-1.5">
                                 <PrettySelect value={form.status} onChange={e => set('status', e.target.value)} className={inputCls} style={inputStyle}>
                                     {STATUS_GBI.map(s => <option key={s} value={s}>{s}</option>)}
                                 </PrettySelect>
                                 <button type="button" onClick={() => setGerenciar('status')} title="Criar, editar ou excluir status" className="px-2.5 rounded-lg border hover:bg-gray-50 flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}><Icon name="SlidersHorizontal" size={15} /></button>
                             </div>
+=======
+                            <PrettySelect value={form.status} onChange={e => set('status', e.target.value)} className={inputCls} style={inputStyle}>
+                                {STATUS_GBI.map(s => <option key={s} value={s}>{s}</option>)}
+                            </PrettySelect>
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
                         </Field>
                     )}
                 </div>
@@ -252,7 +285,11 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
                         <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Pedidos deste lançamento ({pedidos.length})</p>
                     </div>
                     {pedidos.map((p, i) => (
+<<<<<<< HEAD
                         <PedidoCardGbi key={p._key} pedido={p} index={i} materiais={materiais} empresas={empresas} cidades={cidades} formas={formas} onGerenciar={setGerenciar} onUpdate={updPedido}
+=======
+                        <PedidoCardGbi key={p._key} pedido={p} index={i} materiais={materiais} empresas={empresas} onUpdate={updPedido}
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
                             onRemove={idx => setPedidos(l => l.filter((_, j) => j !== idx))} podeRemover={pedidos.length > 1} defaultAberto={i === pedidos.length - 1} />
                     ))}
                     <button type="button" onClick={() => setPedidos(l => [...l.map(x => x), novoPedido()])}
@@ -271,7 +308,10 @@ export default function ModalEntregaGbi({ grupo = [], motoristas, placas, materi
                 <button onClick={onClose} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
                 <Button size="sm" iconName={saving ? 'Loader' : 'Check'} disabled={saving} onClick={salvar}>{saving ? 'Salvando...' : (edit ? 'Atualizar' : (pedidos.length > 1 ? `Salvar ${pedidos.length} pedidos` : 'Salvar pedido'))}</Button>
             </div>
+<<<<<<< HEAD
             {gerenciar && <GerenciadorOpcoesGbi tipo={gerenciar} opcoes={opcoes} onChanged={recarregarOpcoes} onClose={() => setGerenciar(null)} confirm={confirm} showToast={showToast} />}
+=======
+>>>>>>> e54d1d88a62daa46872219036758f939e03c3c31
         </ModalOverlay>
     );
 }
