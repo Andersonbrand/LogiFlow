@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ModalOverlay, ModalHeader, Field, SearchableSelect } from 'components';
 import MultiFotoField from 'components/MultiFotoField';
 import InputMoeda from 'components/InputMoeda';
 import { enviarFotosManutencao } from 'services/manutencoesMotoristaService';
+import { lerRascunhoManutencao, salvarRascunhoManutencao, limparRascunhoManutencao } from './rascunhoManutencao';
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const inputStyle = { borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' };
@@ -14,12 +15,20 @@ const hoje = () => new Date().toISOString().split('T')[0];
  * KM obrigatório · valor com máscara de moeda · fotos por câmera/galeria.
  * onSalvar(payload) recebe tudo já com as fotos enviadas (fotos_urls).
  */
-export default function ModalManutencao({ inicial, veiculos = [], oficinas = [], servicos = [], onSalvar, onClose, showToast, titulo }) {
+export default function ModalManutencao({ inicial, veiculos = [], oficinas = [], servicos = [], onSalvar, onClose, showToast, titulo, rascunhoKey }) {
+    // Nova manutenção (não edição): recupera o rascunho guardado, se houver
+    const rascunhoInicial = useMemo(() => (!inicial?.id && rascunhoKey ? lerRascunhoManutencao(rascunhoKey) : null), []); // eslint-disable-line
+    const [recuperado, setRecuperado] = useState(!!rascunhoInicial);
     const [form, setForm] = useState(() => ({
         data_manutencao: inicial?.data_manutencao || hoje(), placa: inicial?.placa || (veiculos.length === 1 ? veiculos[0].placa : ''),
         oficina: inicial?.oficina || '', km: inicial?.km ?? '', servico: inicial?.servico || '',
         observacao: inicial?.observacao || '', valor: inicial?.valor ?? '', fotos: Array.isArray(inicial?.fotos_urls) ? inicial.fotos_urls : [],
+        ...(rascunhoInicial || {}),
     }));
+    // guarda o rascunho a cada alteração (só em nova manutenção)
+    useEffect(() => { if (!inicial?.id && rascunhoKey) salvarRascunhoManutencao(rascunhoKey, form); }, [form]); // eslint-disable-line
+    const descartarRascunho = () => { if (rascunhoKey) limparRascunhoManutencao(rascunhoKey); };
+    const cancelar = () => { descartarRascunho(); onClose(); };
     const [saving, setSaving] = useState(false);
     const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -48,6 +57,7 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
                 observacao: form.observacao.trim() || null, km: Number(form.km), valor: Number(form.valor),
                 data_manutencao: form.data_manutencao || hoje(), fotos_urls,
             });
+            descartarRascunho();
         } catch (e) { showToast('Erro: ' + e.message, 'error'); setSaving(false); }
     };
 
@@ -55,6 +65,12 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
         <ModalOverlay onClose={onClose}>
             <ModalHeader title={titulo} icon="Wrench" onClose={onClose} />
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                {recuperado && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs" style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1E40AF' }}>
+                        <span>📝 Recuperamos o que você já tinha preenchido.</span>
+                        <button type="button" onClick={() => { descartarRascunho(); setForm({ data_manutencao: hoje(), placa: veiculos.length === 1 ? veiculos[0].placa : '', oficina: '', km: '', servico: '', observacao: '', valor: '', fotos: [] }); setRecuperado(false); }} className="font-semibold underline flex-shrink-0">Começar do zero</button>
+                    </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Data"><input type="date" value={form.data_manutencao} onChange={e => set('data_manutencao', e.target.value)} className={inputCls} style={inputStyle} /></Field>
                     <Field label="Placa" required>
@@ -77,7 +93,7 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
                 <MultiFotoField fotos={form.fotos} onChange={f => set('fotos', f)} max={6} showToast={showToast} />
             </div>
             <div className="flex gap-3 p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
-                <button onClick={onClose} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
+                <button onClick={cancelar} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
                 <button onClick={salvar} disabled={saving} className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60" style={{ backgroundColor: 'var(--color-primary)' }}>{saving ? 'Salvando...' : 'Salvar'}</button>
             </div>
         </ModalOverlay>

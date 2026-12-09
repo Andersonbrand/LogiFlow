@@ -53,9 +53,11 @@ const [romsAbertos, setRomsAbertos] = useState([]);
 
 const [checklistItens, setChecklistItens] = useState([]);
 
-const load = useCallback(async () => {
+// load({ silencioso: true }) recarrega os dados SEM trocar a tela por um spinner — é o que roda ao voltar
+// do app da câmera; com o spinner o formulário aberto (modal) era desmontado e perdia tudo o que foi digitado.
+const load = useCallback(async (opcoes) => {
         if (!user?.id) return;
-        setLoading(true);
+        if (opcoes?.silencioso !== true) setLoading(true);
         try {
             let dateStr, dateFimStr = null;
             if (periodoCustom?.inicio && periodoCustom?.fim) {

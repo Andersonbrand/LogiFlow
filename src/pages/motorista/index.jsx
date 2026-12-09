@@ -58,7 +58,7 @@ export default function MotoristaDashboard() {
     
     
        // eslint-disable-line
-    useRecarregarAoVoltar(load);
+    useRecarregarAoVoltar(() => load({ silencioso: true }));
     useDeviceProfile(); 
     
     

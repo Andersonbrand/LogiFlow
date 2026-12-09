@@ -13,7 +13,7 @@ const Campo = ({ l, children, className = '' }) => (
 );
 
 /** Visualização de um registro de manutenção (com fotos) + impressão. */
-export default function ModalVisualizarManutencao({ m, onClose, onEditar, semImprimir = false }) {
+export default function ModalVisualizarManutencao({ m, onClose, onEditar, onExcluir, semImprimir = false }) {
     if (!m) return null;
     const fotos = Array.isArray(m.fotos_urls) ? m.fotos_urls : [];
     return (
@@ -42,8 +42,9 @@ export default function ModalVisualizarManutencao({ m, onClose, onEditar, semImp
                     )}
                 </div>
             </div>
-            <div className="flex gap-3 p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="flex flex-wrap gap-2 sm:gap-3 p-4 sm:p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
                 <button onClick={onClose} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Fechar</button>
+                {onExcluir && <button onClick={() => onExcluir(m)} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-red-50" style={{ borderColor: '#FCA5A5', color: '#B91C1C' }}>Excluir</button>}
                 {onEditar && <button onClick={() => onEditar(m)} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-blue-50" style={{ borderColor: '#93C5FD', color: '#1D4ED8' }}>Editar</button>}
                 {!semImprimir && <button onClick={() => imprimirManutencoes(m)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white" style={{ backgroundColor: 'var(--color-primary)' }}><Icon name="Printer" size={14} color="#fff" /> Imprimir</button>}
             </div>

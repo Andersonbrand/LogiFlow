@@ -108,7 +108,7 @@ export default function CarreteiroDashboard() {
     
     
      
-    useRecarregarAoVoltar(load);
+    useRecarregarAoVoltar(() => load({ silencioso: true }));
     useDeviceProfile(); const { carregamentosComBonus, carregamentosComBonusPag, bonusExtrasPag, viagensComBonus, totalBonusViagens, totalBonusExtras } = useCarreteiroBonus({ bonusConfig, bonusExtras, carregamentos, period, periodoCustom, viagens });
     
     
