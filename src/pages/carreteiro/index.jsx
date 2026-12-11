@@ -511,7 +511,7 @@ export default function CarreteiroDashboard() {
                 return (
                     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 m-modal-overlay"
                         style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }} onClick={() => setPontoDetalhe(null)}>
-                        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col m-modal-panel" onClick={e => e.stopPropagation()}>
                             <ModalHeader title="Ponto de parada" icon="MapPin" onClose={() => setPontoDetalhe(null)} />
                             <div className="p-4 overflow-y-auto flex flex-col gap-4">
                                 {/* Saída | Chegada lado a lado, aproveitando a largura da tela */}

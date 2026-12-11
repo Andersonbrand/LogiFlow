@@ -41,6 +41,16 @@ async function buscarTodosUsuarios() {
     return data;
 }
 
+/** Pré-checagem do login (sem autenticar): este e-mail está com o cadastro desativado? Falha = false (não bloqueia). */
+export async function verificarCadastroDesativado(email) {
+    try {
+        const e = String(email || '').trim();
+        if (!e) return false;
+        const { data, error } = await supabase.rpc('cadastro_desativado', { p_email: e });
+        return !error && data === true;
+    } catch { return false; }
+}
+
 /** Desativa/ativa o cadastro sem excluir (histórico preservado). Só admin; bloqueia também o login no Auth. */
 export async function setUsuarioAtivo(userId, ativo) {
     const { error } = await supabase.rpc('admin_definir_ativo', { p_user: userId, p_ativo: !!ativo });

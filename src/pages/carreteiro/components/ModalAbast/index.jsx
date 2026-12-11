@@ -7,10 +7,10 @@ import { inputCls, inputStyle } from '../../utils/constants';
 // ─── modalAbast ───
 export default function ModalAbast({ editandoAbastId, formAbast, getPrecoCarreteiro, handleAbast, handleLitrosCarreteiro, handlePostoChangeCarreteiro, postos, salvandoAbast, setEditandoAbastId, setFormAbast, setModalAbast, veiculosProprios }) {
     return (
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center"
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 m-modal-overlay"
                     style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }}
                    >
-                    <div className="bg-white w-full sm:rounded-2xl sm:max-w-xl sm:mx-4 rounded-t-2xl shadow-2xl flex flex-col" style={{ maxHeight: '92dvh' }}>
+                    <div className="bg-white w-full max-w-xl rounded-2xl shadow-2xl flex flex-col m-modal-panel">
                         <div className="flex justify-center pt-3 pb-1 sm:hidden flex-shrink-0"><div className="w-10 h-1 rounded-full bg-gray-300" /></div>
                         <div className="flex items-center justify-between p-5 border-b flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
                             <div className="flex items-center gap-3">

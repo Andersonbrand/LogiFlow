@@ -8,7 +8,7 @@
      Tudo abaixo (.m-screen …) só vale dentro dela, então outras telas
      não mudam.
    • Utilitários opcionais:  m-card · m-fluid-value · m-modal-overlay ·
-     m-modal-panel · m-bottom-bar
+     m-modal-panel (modal padrão — valem em qualquer tela) · m-bottom-bar
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Variáveis por faixa de aparelho ─────────────────────────────────────── */
@@ -114,11 +114,22 @@
 .m-screen .m-fluid-value { font-size: clamp(0.95rem, 4.8vw, 1.25rem); line-height: 1.2; overflow-wrap: anywhere; }
 @media (min-width: 480px) { .m-screen .m-fluid-value { font-size: 1.25rem; } }
 
-/* Modal: respeita barra do navegador (dvh), teclado e margem por faixa */
-.m-screen .m-modal-overlay { padding: var(--m-modal-gap); }
-.m-screen .m-modal-panel {
+/* Modal padrão do LogiFlow (vale em QUALQUER tela, não só dentro de .m-screen):
+   • centralizado, com margem até as bordas e respeitando as áreas seguras do iPhone (notch / barra de gestos);
+   • altura em dvh = parte realmente visível (descontando a barra de endereço e a de ferramentas do navegador),
+     então cabeçalho e botões nunca ficam escondidos atrás delas;
+   • se o conteúdo for maior, rola por dentro do modal. */
+.fixed.m-modal-overlay {
+    padding: max(var(--m-modal-gap), var(--m-safe-top)) max(var(--m-modal-gap), var(--m-safe-right))
+             max(var(--m-modal-gap), var(--m-safe-bottom)) max(var(--m-modal-gap), var(--m-safe-left));
+    overscroll-behavior: contain;
+}
+@supports (height: 100dvh) {
+    .fixed.m-modal-overlay { bottom: auto; height: 100dvh; }
+}
+.m-modal-panel {
     max-height: calc(100vh - (var(--m-modal-gap) * 2));
-    max-height: calc(100dvh - (var(--m-modal-gap) * 2));
+    max-height: calc(100dvh - (var(--m-modal-gap) * 2) - var(--m-safe-top) - var(--m-safe-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
 }

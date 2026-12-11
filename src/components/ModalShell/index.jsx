@@ -6,10 +6,9 @@ import Icon from 'components/AppIcon';
 // componentes compartilhados (que não têm acesso às versões locais da página).
 export function ModalOverlay({ children, onClose, wide, sm, xwide }) {
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 m-modal-overlay"
             style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }}>
-            <div className={`bg-white rounded-2xl shadow-2xl flex flex-col ${xwide ? 'w-full max-w-6xl' : wide ? 'w-full max-w-4xl' : sm ? 'w-full max-w-md' : 'w-full max-w-2xl'}`}
-                style={{ maxHeight: 'calc(100vh - 32px)' }}>
+            <div className={`bg-white rounded-2xl shadow-2xl flex flex-col m-modal-panel ${xwide ? 'w-full max-w-6xl' : wide ? 'w-full max-w-4xl' : sm ? 'w-full max-w-md' : 'w-full max-w-2xl'}`}>
                 {children}
             </div>
         </div>

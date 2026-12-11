@@ -300,9 +300,9 @@ export default function RascunhoFormModal({ rascunho, vehicles, materials, motor
     const inputStyle = { borderColor: 'var(--color-border)', color: 'var(--color-text-primary)', backgroundColor: '#ffffff' };
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 m-modal-overlay"
             style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }}>
-            <div className="bg-white rounded-2xl shadow-2xl flex flex-col w-full max-w-3xl" style={{ maxHeight: 'calc(100vh - 32px)', backgroundColor: '#ffffff' }}>
+            <div className="bg-white rounded-2xl shadow-2xl flex flex-col w-full max-w-3xl m-modal-panel" style={{ backgroundColor: '#ffffff' }}>
 
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>

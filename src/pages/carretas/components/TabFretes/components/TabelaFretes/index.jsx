@@ -4,6 +4,7 @@ import { normalizarCidadeBA } from 'utils/cidadeUtils';
 import { useRecarregarAoVoltar } from 'hooks/useRecarregarAoVoltar';
 import { useToast } from 'hooks/useToast';
 import { useConfirm, useCollapsible, AppIcon as Icon, CollapseChevron, Button, Toast } from 'components';
+import ModalLocalizarCidade from '../ModalLocalizarCidade';
 import { inputCls, inputStyle } from '../../utils/constants';
 import { BRL } from '../../utils/helpers';
 
@@ -268,6 +269,7 @@ export default function TabelaFretes({ tipo, label, icon = 'Truck', cor, captaca
     const [editData, setEditData] = useState({});
     const [saving, setSaving] = useState(false);
     const [addMode, setAddMode] = useState(false);
+    const [localizar, setLocalizar] = useState(null); // linha cuja localização exata está sendo definida
     const [newRow, setNewRow] = useState({ cidade: '', km: '', frete_por_saco: '', valor_venda: '' });
     const custoTotalUnitario = Number(custoConfig.custoMedioProduto || 0) + Number(custoConfig.custoOperacional || 0);
 
@@ -497,7 +499,10 @@ export default function TabelaFretes({ tipo, label, icon = 'Truck', cor, captaca
                                     </>
                                 ) : (
                                     <>
-                                        <td className="px-4 py-3 font-medium" style={{ color: 'var(--color-text-primary)' }}>{row.cidade}</td>
+                                        <td className="px-4 py-3 font-medium" style={{ color: 'var(--color-text-primary)' }}>
+                                            {row.cidade}
+                                            {row.latitude != null && <span className="block text-[11px] font-normal truncate" style={{ color: '#059669' }} title={row.local_referencia || ''}>📍 {row.local_referencia || 'Localização cadastrada'}</span>}
+                                        </td>
                                         <td className="px-4 py-3 text-right font-mono text-xs" style={{ color: 'var(--color-muted-foreground)' }}>
                                             {row.km ? row.km.toLocaleString('pt-BR') + ' km' : '—'}
                                         </td>
@@ -545,6 +550,11 @@ export default function TabelaFretes({ tipo, label, icon = 'Truck', cor, captaca
                                         })()}
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-center gap-1">
+                                                {String(row.id).startsWith('local_') ? null : (
+                                                    <button onClick={() => setLocalizar(row)} title={row.latitude != null ? 'Localização cadastrada — clique para alterar' : 'Localizar no mapa (evita confundir cidades de mesmo nome)'} className="p-1.5 rounded-lg hover:bg-emerald-100 transition-colors">
+                                                        <Icon name="MapPin" size={16} color={row.latitude != null ? '#059669' : '#D97706'} />
+                                                    </button>
+                                                )}
                                                 <button onClick={() => startEdit(row)} title="Editar" className="p-1.5 rounded-lg hover:bg-blue-100 transition-colors">
                                                     <Icon name="Pencil" size={16} color="#2563EB" />
                                                 </button>
@@ -564,6 +574,16 @@ export default function TabelaFretes({ tipo, label, icon = 'Truck', cor, captaca
 
             <Toast toast={toast} />
             {ConfirmDialog}
+            {localizar && (
+                <ModalLocalizarCidade row={localizar} onClose={() => setLocalizar(null)}
+                    onSalvar={async (dados) => {
+                        const { error } = await updateFrete(localizar.id, dados);
+                        if (error) { showToast('Erro ao salvar: ' + error.message + (/column|schema/i.test(error.message || '') ? ' — rode a migration 20261210_cidade_localizacao.sql no Supabase.' : ''), 'error'); return; }
+                        setRows(prev => prev.map(r => r.id === localizar.id ? { ...r, ...dados } : r));
+                        showToast(dados.latitude == null ? 'Localização removida.' : 'Localização salva! O mapa e a rota dos romaneios já usam este ponto.', 'success');
+                        setLocalizar(null);
+                    }} />
+            )}
         </div>
     );
 }

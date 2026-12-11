@@ -14,7 +14,7 @@ function fetchComTimeout(url: string, opts: RequestInit = {}): Promise<Response>
   return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
 }
 
-const VERSAO = "2026-09-29b"; // aparece nas respostas: confirma qual versão está publicada
+const VERSAO = "2026-12-10"; // aparece nas respostas: confirma qual versão está publicada
 
 const UF_NOME: Record<string, string> = {
   AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará",
@@ -50,7 +50,7 @@ function separarCidadeUF(txt: string): { candidatos: string[]; uf: string } {
 type Res = [number, number] | null | "erro";
 
 // Open-Meteo Geocoding: gratuito, sem chave e sem o limite de 1 req/s do Nominatim
-async function geocodeOpenMeteo(nome: string, uf: string): Promise<Res> {
+async function geocodeOpenMeteo(nome: string, uf: string, ambiguos: Set<string>): Promise<Res> {
   const estado = semAcento(UF_NOME[uf]);
   let respondeu = false;
   for (const termo of [...new Set([nome, semAcento(nome)])]) {
@@ -61,9 +61,12 @@ async function geocodeOpenMeteo(nome: string, uf: string): Promise<Res> {
       if (!resp.ok) continue;
       respondeu = true;
       const data = await resp.json();
-      const achou = (data?.results || []).find(
+      const doEstado = (data?.results || []).filter(
         (r: any) => semAcento(r.admin1 || "") === estado && typeof r.latitude === "number" && typeof r.longitude === "number",
       );
+      const achou = doEstado[0];
+      // Mais de uma localidade do estado com ESTE nome exato? O resultado é um palpite — avisa para cadastrar o ponto exato.
+      if (achou && doEstado.filter((r: any) => semAcento(r.name || "") === semAcento(nome)).length > 1) ambiguos.add(nome);
       if (achou) return [achou.longitude, achou.latitude];
     } catch { /* tenta o próximo termo */ }
   }
@@ -93,7 +96,7 @@ async function nominatim(params: string): Promise<Res> {
   return "erro";
 }
 
-async function geocodeCidade(txt: string): Promise<Res> {
+async function geocodeCidade(txt: string, ambiguos: Set<string>): Promise<Res> {
   const { candidatos, uf } = separarCidadeUF(txt);
   const chave = `${semAcento(candidatos[0])}|${uf}`;
   if (COORDS_FIXAS[chave]) return COORDS_FIXAS[chave];
@@ -102,7 +105,7 @@ async function geocodeCidade(txt: string): Promise<Res> {
   let algumRespondeuNaoEncontrado = false;
   for (const nome of candidatos) {
     const tentativas: (() => Promise<Res>)[] = [
-      () => geocodeOpenMeteo(nome, uf),
+      () => geocodeOpenMeteo(nome, uf, ambiguos),
       () => nominatim(`city=${encodeURIComponent(nome)}&state=${encodeURIComponent(UF_NOME[uf])}&country=Brasil`),
       () => nominatim(`q=${encodeURIComponent(`${nome}, ${UF_NOME[uf]}, Brasil`)}`),
     ];
@@ -163,8 +166,15 @@ serve(async (req) => {
     }
 
     // Geocodifica uma por vez (o Nominatim, quando usado, exige no máximo 1 req/s)
+    // Coordenadas já conhecidas (cadastradas na Tabela de Frete) têm prioridade sobre qualquer busca por nome
+    const coordenadas: Record<string, [number, number]> = body.coordenadas && typeof body.coordenadas === "object" ? body.coordenadas : {};
+    const ambiguos = new Set<string>();
     const coordsResults: Res[] = [];
-    for (const c of cidades) coordsResults.push(await geocodeCidade(c));
+    for (const c of cidades) {
+      const fixa = coordenadas[c];
+      if (Array.isArray(fixa) && fixa.length === 2 && fixa.every((v) => typeof v === "number" && isFinite(v))) coordsResults.push([fixa[0], fixa[1]]);
+      else coordsResults.push(await geocodeCidade(c, ambiguos));
+    }
 
     const comErro = cidades.filter((_, i) => coordsResults[i] === "erro");
     if (comErro.length > 0) {
@@ -217,6 +227,9 @@ serve(async (req) => {
       rodoviasPrincipais: fonte,
       observacao: rota ? "Rota real calculada via OpenStreetMap" : "Distância estimada — verifique e ajuste se necessário",
     };
+    if (ambiguos.size > 0) {
+      info.ambiguas = [...ambiguos];
+    }
 
     if (consumoKm && distanciaKm) {
       const litros = distanciaKm / consumoKm;

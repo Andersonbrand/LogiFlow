@@ -3,6 +3,8 @@ import { useAuth } from 'context/AuthContext';
 import { exportRomaneioModelo1, exportListaVendedoresExcel } from 'utils/excel';
 import { AppIcon as Icon, Button } from 'components';
 import { n, brl } from './utils/helpers';
+import { useLocaisCidades } from 'hooks/useLocaisCidades';
+import { cidadeParaMapa } from 'utils/cidadeLocal';
 import TabInfo from './components/TabInfo';
 import TabPedidos from './components/TabPedidos';
 import TabMapa from './components/TabMapa';
@@ -18,6 +20,7 @@ const STATUS_COLORS = {
 
 export default function RomaneioDetailModal({ isOpen, onClose, romaneio, onEdit, onDelete }) {
     const [tab, setTab] = useState('info');
+    const locais = useLocaisCidades(); // localização exata da Tabela de Frete (resolve nomes repetidos) — hook SEMPRE antes do return antecipado
     const [openPedidos, setOpenPedidos] = useState(new Set());
     const togglePedido = idx => setOpenPedidos(s => {
         const n = new Set(s);
@@ -69,7 +72,7 @@ export default function RomaneioDetailModal({ isOpen, onClose, romaneio, onEdit,
     // ALTA ou sem o país no final às vezes caem numa tela de desambiguação
     // ("Mais opções") e o mapa fica mostrando o mundo inteiro em vez da rota,
     // mesmo quando o card de prévia já mostra o nome resolvido corretamente.
-    const paraGeocode = (cidade) => {
+    const paraGeocodeNome = (cidade) => {
         const bruto = String(cidade || '').trim();
         if (!bruto) return '';
         const partes = bruto.split(',').map(p => p.trim()).filter(Boolean);
@@ -81,6 +84,8 @@ export default function RomaneioDetailModal({ isOpen, onClose, romaneio, onEdit,
         );
         return `${partesFormatadas.join(', ')}, Brasil`;
     };
+    // Com localização cadastrada o Google recebe "lat,lng" (ponto exato); sem ela, só o nome.
+    const paraGeocode = (cidade) => cidadeParaMapa(cidade, locais, paraGeocodeNome);
     const getMapsEmbedUrl = (cidades) => {
         if (cidades.length < 2) return null;
         const origem  = encodeURIComponent(paraGeocode(cidades[0]));

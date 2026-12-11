@@ -5,8 +5,8 @@ import { AppIcon as Icon, PrettySelect, Button } from 'components';
 // ─── editModal ───
 export default function EditModal({ destinosParaTipo, formEdit, handleSave, inputCls, inputStyle, saving, setEditModal, setFormEdit, setGerenciarLocaisModal, veiculosRef }) {
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }}>
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 m-modal-overlay" style={{ backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(2px)' }}>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col m-modal-panel">
                         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
                             <div className="flex items-center gap-2">
                                 <Icon name="Navigation2" size={18} color="var(--color-primary)" />

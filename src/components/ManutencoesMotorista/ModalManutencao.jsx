@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ModalOverlay, ModalHeader, Field, SearchableSelect } from 'components';
+import { ModalOverlay, ModalHeader, Field, SearchableSelect, Button } from 'components';
 import MultiFotoField from 'components/MultiFotoField';
 import InputMoeda from 'components/InputMoeda';
 import { enviarFotosManutencao } from 'services/manutencoesMotoristaService';
@@ -92,9 +92,11 @@ export default function ModalManutencao({ inicial, veiculos = [], oficinas = [],
                 <Field label="Observação" required><textarea rows={2} value={form.observacao} onChange={e => set('observacao', e.target.value)} className={inputCls} style={inputStyle} placeholder="Detalhes do serviço, peças trocadas..." /></Field>
                 <MultiFotoField fotos={form.fotos} onChange={f => set('fotos', f)} max={6} showToast={showToast} />
             </div>
-            <div className="flex gap-3 p-5 justify-end border-t flex-shrink-0" style={{ borderColor: 'var(--color-border)' }}>
-                <button onClick={cancelar} className="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-gray-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
-                <button onClick={salvar} disabled={saving} className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60" style={{ backgroundColor: 'var(--color-primary)' }}>{saving ? 'Salvando...' : 'Salvar'}</button>
+            {/* Rodapé fixo, igual ao dos modais de checklist/abastecimento: no celular os botões ficam empilhados em largura total
+                (Salvar em cima, Cancelar embaixo) e fora da área rolável — nunca por cima dos campos */}
+            <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 p-5 border-t flex-shrink-0 sm:justify-end" style={{ borderColor: 'var(--color-border)' }}>
+                <button onClick={cancelar} disabled={saving} className="w-full sm:w-auto px-4 py-2.5 rounded-lg border text-sm font-medium hover:bg-gray-50 text-center disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancelar</button>
+                <Button onClick={salvar} disabled={saving} loading={saving} size="sm" iconName="Check" className="w-full sm:w-auto">{saving ? 'Salvando...' : 'Salvar'}</Button>
             </div>
         </ModalOverlay>
     );

@@ -1,10 +1,13 @@
 import { useState, useMemo } from 'react';
 import { calcularFretePedidoMulti, calcularFretePedido, getCategoriaConfig } from 'config/freteConfig';
 import { n } from '../utils/helpers';
+import { useLocaisCidades } from 'hooks/useLocaisCidades';
+import { chaveCidade } from 'utils/cidadeLocal';
 
 /** Estado e ações extraídos da tela — ver o componente que usa este hook. */
 export function useRomaneioRotaCusto({ form, paradas, pedidos, setForm, vehicles }) {
 // cidades intermediárias
+    const locais = useLocaisCidades();
     const [rotaInfo, setRotaInfo]       = useState(null);
 
 // resultado do cálculo de rota
@@ -82,6 +85,8 @@ export function useRomaneioRotaCusto({ form, paradas, pedidos, setForm, vehicles
                 },
                 body: JSON.stringify({
                     cidades: todasCidades,
+                    // localização exata (lon, lat) das cidades cadastradas — evita o geocoder escolher outra de mesmo nome
+                    coordenadas: Object.fromEntries(todasCidades.map(c => [c, locais[chaveCidade(c)]]).filter(([, l]) => l).map(([c, l]) => [c, [l.lng, l.lat]])),
                     consumoKm: consumoKm || null,
                     precoDiesel: Number(precoDiesel) || 6.50,
                     pedagioPor100km: usarPedagio ? (Number(pedagioPor100km) || 8.00) : 0,

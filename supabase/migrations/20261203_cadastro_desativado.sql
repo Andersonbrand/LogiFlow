@@ -31,7 +31,7 @@ BEGIN
 
     -- Bloqueio no Supabase Auth: impede novo login e a renovação da sessão
     BEGIN
-        UPDATE auth.users SET banned_until = CASE WHEN p_ativo THEN NULL ELSE 'infinity'::timestamptz END WHERE id = p_user;
+        UPDATE auth.users SET banned_until = CASE WHEN p_ativo THEN NULL ELSE now() + interval '100 years' END WHERE id = p_user;
     EXCEPTION WHEN OTHERS THEN
         RAISE WARNING 'admin_definir_ativo: não foi possível alterar banned_until (%). O app continua bloqueando pelo perfil.', SQLERRM;
     END;

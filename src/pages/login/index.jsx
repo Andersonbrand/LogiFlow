@@ -8,6 +8,8 @@ import { diagnosticarErro } from 'utils/friendlyError';
 import { fetchManutencaoSistema, verificarBloqueioLogin } from 'services/manutencaoSistemaService';
 import { supabase } from 'services/supabaseClient';
 import TelaManutencao from 'components/AcessoGate/TelaManutencao';
+import TelaCadastroDesativado from 'components/AcessoGate/TelaCadastroDesativado';
+import { verificarCadastroDesativado } from 'services/userService';
 
 import BrandPanel from './components/BrandPanel';
 
@@ -123,25 +125,6 @@ function Spinner() {
 
 function ErrorBox({ msg, info }) {
     const [copiado, setCopiado] = useState(false);
-    // Cadastro desativado pelo administrador: mensagem clara, sem aspecto de "erro do sistema"
-    if (msg === 'Cadastro Desativado') {
-        return (
-            <div className="flex items-start gap-3 px-4 py-4 rounded-xl" style={{ backgroundColor: '#FFF7ED', border: '1px solid #FED7AA' }}>
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#FFEDD5' }}>
-                    <Icon name="UserX" size={18} color="#C2410C" />
-                </div>
-                <div className="min-w-0">
-                    <p className="text-sm font-bold" style={{ color: '#9A3412' }}>Cadastro Desativado</p>
-                    <p className="text-sm mt-1 leading-relaxed" style={{ color: '#9A3412' }}>
-                        Seu acesso ao LogiFlow está desativado no momento. Seus dados e registros continuam guardados.
-                    </p>
-                    <p className="text-sm mt-1 leading-relaxed" style={{ color: '#9A3412' }}>
-                        Para voltar a entrar, fale com o <strong>administrador do sistema</strong> e peça a reativação do seu cadastro.
-                    </p>
-                </div>
-            </div>
-        );
-    }
     const copiar = async () => {
         const texto = `LogiFlow — erro de acesso\nCódigo: ${info.codigo}\nHora: ${info.hora}\nDetalhe técnico: ${info.tecnico}\nNavegador: ${navigator.userAgent}`;
         try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* sem permissão de área de transferência */ }
@@ -205,6 +188,7 @@ export default function Login() {
     const [error, setError] = useState('');
     const [errorInfo, setErrorInfo] = useState(null);
     const [telaManutencao, setTelaManutencao] = useState(null); // dados da manutenção quando o login é barrado
+    const [telaDesativado, setTelaDesativado] = useState(false); // cadastro desativado: aviso no centro da tela
     // Motivo da última desconexão (inatividade/manutenção). É lido uma única vez, descartado se velho
     // (>30 min) e, quando foi por manutenção, só aparece se a manutenção AINDA estiver ativa.
     const [motivoSaida, setMotivoSaida] = useState(null);
@@ -215,7 +199,7 @@ export default function Login() {
         let m;
         try { m = JSON.parse(bruto); } catch { m = null; }
         if (!m || typeof m !== 'object' || !m.texto || !m.ts || Date.now() - m.ts > 30 * 60 * 1000) return;
-        if (m.tipo === 'desativado') { setError(m.texto); return; }
+        if (m.tipo === 'desativado') { setTelaDesativado(true); return; }
         if (m.tipo === 'manutencao') {
             fetchManutencaoSistema().then(x => { if (x?.ativo) setMotivoSaida(m.texto); }).catch(() => {});
         } else {
@@ -254,6 +238,8 @@ export default function Login() {
                 // 1) Pré-checagem SEM autenticar: manutenção ativa + e-mail que não é do desenvolvedor → só o aviso
                 const pre = await verificarBloqueioLogin(form.email);
                 if (pre?.bloqueado) { setTelaManutencao(pre); return; }
+                // 1b) Cadastro desativado: avisa ANTES de autenticar (mesmo sem conseguir entrar) — mensagem amigável no centro da tela
+                if (await verificarCadastroDesativado(form.email)) { setTelaDesativado(true); return; }
                 // 2) Fallback (RPC ausente): autentica, confere is_dev e desloga se necessário
                 const manut = pre ? null : await fetchManutencaoSistema().catch(() => null);
                 const dados = await signIn(form.email, form.password);
@@ -283,7 +269,14 @@ export default function Login() {
             }
 
         } catch (err) {
-            mostrarErro(err);
+            // Cadastro desativado nunca aparece como "erro": o Auth responde "User is banned" (ou falha ao ler a conta
+            // bloqueada) — nos dois casos confirma e mostra a tela amigável em vez da mensagem técnica.
+            const msg = String(err?.message || '');
+            if (mode === 'login' && (/cadastro desativado|banned/i.test(msg) || (/querying schema|AuthRetryableFetchError|unexpected/i.test(msg) && await verificarCadastroDesativado(form.email)))) {
+                setTelaDesativado(true);
+            } else {
+                mostrarErro(err);
+            }
         } finally {
             setLoading(false);
         }
@@ -386,6 +379,7 @@ export default function Login() {
                 <TelaManutencao overlay manutencao={telaManutencao} labelSair="Voltar ao login"
                     onSair={() => { setTelaManutencao(null); setForm(f => ({ ...f, password: '' })); }} />
             )}
+            {telaDesativado && <TelaCadastroDesativado onFechar={() => { setTelaDesativado(false); setForm(f => ({ ...f, password: '' })); }} />}
             <BrandPanel />
 
             {/* Painel direito */}

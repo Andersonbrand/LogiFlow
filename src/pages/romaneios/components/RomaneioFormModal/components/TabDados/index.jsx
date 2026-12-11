@@ -187,6 +187,7 @@ export default function TabDados({ calcRota, calcularRotaIA, custoStatus, destin
                                         )}
                                         {rotaInfo.rota && <p className="text-gray-500">{rotaInfo.rota.join(' → ')}</p>}
                                         {rotaInfo.observacao && <p className="text-gray-400 italic">{rotaInfo.observacao}</p>}
+                                        {rotaInfo.ambiguas?.length > 0 && <p className="mt-1 px-2 py-1 rounded" style={{ backgroundColor: '#FFFBEB', color: '#92400E', border: '1px solid #FCD34D' }}>⚠ Há mais de uma localidade chamada {rotaInfo.ambiguas.join(', ')} na Bahia — confira a distância e cadastre a localização exata na Tabela de Frete (ícone de mapa na cidade).</p>}
 
                                         {/* Status dos custos preenchidos */}
                                         {custoStatus && custoStatus.map((msg, i) => (
